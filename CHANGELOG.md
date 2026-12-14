@@ -17,6 +17,12 @@ by release version, then by the date the logical change landed.
   `lean` CI job that checks the proofs and that the goldens are current.
 - Document the theorem map, trust boundary, and proof-surfaced findings in
   `docs/formal-verification.md`.
+- **Security:** `typesec mcp-gate` now fails closed. Lines it cannot parse
+  (lone surrogates, nesting past serde_json's limit, `NaN`) are answered with
+  a JSON-RPC parse error instead of being forwarded, every element of a
+  JSON-RPC batch is checked (a batch holding a denied call is not forwarded),
+  and the server receives the gate's re-serialization of the checked message
+  rather than the raw client bytes.
 
 ## 0.14.0 — Dorsoduro
 

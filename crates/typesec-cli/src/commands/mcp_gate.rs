@@ -96,8 +96,11 @@ pub(crate) fn build_guard(
 
 /// What to do with one line received from the MCP client.
 enum ClientAction {
-    /// Forward the line to the server unchanged.
-    Forward,
+    /// Forward this line to the server. It is always the gate's own
+    /// re-serialization of the message it checked, never the raw client
+    /// bytes, so the server cannot parse something other than what the
+    /// guard saw.
+    Forward(String),
     /// Do not forward; send this response back to the client instead.
     Respond(String),
 }
@@ -122,9 +125,73 @@ fn id_key(id: &serde_json::Value) -> String {
 impl Gate {
     fn on_client_line(&self, line: &str) -> ClientAction {
         let Ok(message) = serde_json::from_str::<serde_json::Value>(line) else {
-            // Not JSON we understand — let the server reject it.
-            return ClientAction::Forward;
+            // Fail closed: a line the gate cannot parse may still parse in
+            // the server (lone surrogates, deep nesting, NaN), so it never
+            // reaches the server unchecked.
+            return ClientAction::Respond(rpc_error(
+                serde_json::Value::Null,
+                -32700,
+                "typesec mcp-gate: parse error (message not forwarded)",
+            ));
         };
+        match &message {
+            serde_json::Value::Array(batch) => self.on_batch(batch, &message),
+            _ => match self.check_message(&message) {
+                Some(response) => ClientAction::Respond(response.to_string()),
+                None => ClientAction::Forward(message.to_string()),
+            },
+        }
+    }
+
+    /// JSON-RPC batch: every element is checked; any element the gate would
+    /// answer itself rejects the whole batch (nothing is forwarded).
+    fn on_batch(&self, batch: &[serde_json::Value], message: &serde_json::Value) -> ClientAction {
+        if batch.is_empty() {
+            return ClientAction::Respond(rpc_error(
+                serde_json::Value::Null,
+                -32600,
+                "typesec mcp-gate: empty batch",
+            ));
+        }
+        // A batched tools/list reply would be an array the list filter does
+        // not inspect, so batching it is refused when filtering is on.
+        let unfiltered_list = self.filter_list
+            && batch
+                .iter()
+                .any(|m| m.get("method").and_then(serde_json::Value::as_str) == Some("tools/list"));
+        let responses: Vec<serde_json::Value> = batch
+            .iter()
+            .filter_map(|element| {
+                if unfiltered_list {
+                    return Some(rpc_error_value(
+                        element
+                            .get("id")
+                            .cloned()
+                            .unwrap_or(serde_json::Value::Null),
+                        -32600,
+                        "typesec mcp-gate: tools/list may not be batched",
+                    ));
+                }
+                self.check_message(element)
+            })
+            .collect();
+        if responses.is_empty() {
+            ClientAction::Forward(message.to_string())
+        } else {
+            ClientAction::Respond(serde_json::Value::Array(responses).to_string())
+        }
+    }
+
+    /// Check one JSON-RPC message. `Some(response)` means the gate answers it
+    /// and it must not be forwarded.
+    fn check_message(&self, message: &serde_json::Value) -> Option<serde_json::Value> {
+        if !message.is_object() {
+            return Some(rpc_error_value(
+                serde_json::Value::Null,
+                -32600,
+                "typesec mcp-gate: invalid request",
+            ));
+        }
         if self.filter_list
             && message.get("method").and_then(serde_json::Value::as_str) == Some("tools/list")
             && let Some(id) = message.get("id")
@@ -133,41 +200,38 @@ impl Gate {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .insert(id_key(id));
-            return ClientAction::Forward;
+            return None;
         }
-        if !mcp::is_tools_call(&message) {
-            return ClientAction::Forward;
+        if !mcp::is_tools_call(message) {
+            return None;
         }
         let id = message
             .get("id")
             .cloned()
             .unwrap_or(serde_json::Value::Null);
-        let calls = match mcp::parse_tool_calls(&message) {
+        let calls = match mcp::parse_tool_calls(message) {
             Ok(calls) => calls,
             Err(err) => {
                 // Fail closed: a tools/call we cannot parse never reaches the
                 // server.
-                return ClientAction::Respond(
-                    serde_json::json!({
-                        "jsonrpc": "2.0",
-                        "id": id,
-                        "result": {
-                            "content": [{"type": "text",
-                                         "text": format!("typesec mcp-gate rejected the call: {err}")}],
-                            "isError": true,
-                        },
-                    })
-                    .to_string(),
-                );
+                return Some(serde_json::json!({
+                    "jsonrpc": "2.0",
+                    "id": id,
+                    "result": {
+                        "content": [{"type": "text",
+                                     "text": format!("typesec mcp-gate rejected the call: {err}")}],
+                        "isError": true,
+                    },
+                }));
             }
         };
         for request in calls {
             let call = self.guard.check(&self.subject, request, &self.ctx);
             if let Some(denial) = mcp::denial_with_id(&call, id.clone()) {
-                return ClientAction::Respond(denial.to_string());
+                return Some(denial);
             }
         }
-        ClientAction::Forward
+        None
     }
 
     fn on_server_line(&self, line: &str) -> String {
@@ -198,6 +262,14 @@ impl Gate {
         }
         message.to_string()
     }
+}
+
+fn rpc_error_value(id: serde_json::Value, code: i64, message: &str) -> serde_json::Value {
+    serde_json::json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}})
+}
+
+fn rpc_error(id: serde_json::Value, code: i64, message: &str) -> String {
+    rpc_error_value(id, code, message).to_string()
 }
 
 /// Run the stdio proxy until the client or server hangs up.
@@ -254,8 +326,8 @@ pub async fn run(args: McpGateArgs) -> Result<()> {
         let mut lines = BufReader::new(tokio::io::stdin()).lines();
         while let Ok(Some(line)) = lines.next_line().await {
             match gate_in.on_client_line(&line) {
-                ClientAction::Forward => {
-                    if child_stdin.write_all(line.as_bytes()).await.is_err()
+                ClientAction::Forward(checked) => {
+                    if child_stdin.write_all(checked.as_bytes()).await.is_err()
                         || child_stdin.write_all(b"\n").await.is_err()
                     {
                         break;

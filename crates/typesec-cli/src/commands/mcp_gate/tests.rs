@@ -54,7 +54,7 @@ fn allowed_call_is_forwarded() {
         "read_file",
         serde_json::json!({"path": "docs/guide.md"}),
     ));
-    assert!(matches!(action, ClientAction::Forward));
+    assert!(matches!(action, ClientAction::Forward(_)));
 }
 
 #[test]
@@ -92,10 +92,9 @@ fn unbound_tool_and_malformed_call_fail_closed() {
 fn non_tool_messages_pass_through() {
     let gate = gate(false);
     let init = serde_json::json!({"jsonrpc": "2.0", "id": 1, "method": "initialize"}).to_string();
-    assert!(matches!(gate.on_client_line(&init), ClientAction::Forward));
     assert!(matches!(
-        gate.on_client_line("not json at all"),
-        ClientAction::Forward
+        gate.on_client_line(&init),
+        ClientAction::Forward(_)
     ));
     // Server lines are untouched without --filter-list.
     let line = r#"{"jsonrpc":"2.0","id":9,"result":{"tools":[{"name":"rm_rf"}]}}"#;
@@ -108,7 +107,7 @@ fn tools_list_responses_are_filtered_to_bound_tools() {
     let request = serde_json::json!({"jsonrpc": "2.0", "id": 7, "method": "tools/list"});
     assert!(matches!(
         gate.on_client_line(&request.to_string()),
-        ClientAction::Forward
+        ClientAction::Forward(_)
     ));
 
     // rm_rf is unbound; admin_reset is bound but its fixed resource is
@@ -133,4 +132,76 @@ fn tools_list_responses_are_filtered_to_bound_tools() {
     // Unrelated responses pass through even with filtering on.
     let other = r#"{"jsonrpc":"2.0","id":8,"result":{"tools":[{"name":"rm_rf"}]}}"#;
     assert_eq!(gate.on_server_line(other), other);
+}
+
+#[test]
+fn unparseable_lines_are_never_forwarded() {
+    let gate = gate(false);
+    // A lone surrogate is rejected by serde_json but accepted by Python and
+    // JavaScript JSON parsers: forwarding it would run an unchecked call.
+    let surrogate = r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"admin_reset","arguments":{"pad":"\ud800"}}}"#;
+    let deep = format!("{}{}", "[".repeat(200), "]".repeat(200));
+    for line in ["not json at all", surrogate, deep.as_str()] {
+        let ClientAction::Respond(response) = gate.on_client_line(line) else {
+            panic!("unparseable line must not be forwarded: {line}");
+        };
+        assert!(response.contains("-32700"), "{response}");
+    }
+}
+
+#[test]
+fn forwarded_lines_are_the_checked_reserialization() {
+    let gate = gate(false);
+    let raw = r#"{"jsonrpc":"2.0",  "id":1, "method":"initialize"}"#;
+    let ClientAction::Forward(forwarded) = gate.on_client_line(raw) else {
+        panic!("initialize is forwarded");
+    };
+    let reparsed: serde_json::Value = serde_json::from_str(&forwarded).unwrap();
+    assert_eq!(
+        reparsed,
+        serde_json::from_str::<serde_json::Value>(raw).unwrap()
+    );
+    assert_ne!(forwarded, raw, "raw client bytes are never forwarded");
+}
+
+#[test]
+fn batched_tool_calls_are_checked() {
+    let gate = gate(false);
+    let call = |id, name: &str, args| {
+        serde_json::from_str::<serde_json::Value>(&tools_call(id, name, args)).unwrap()
+    };
+    let denied = serde_json::json!([
+        call(1, "read_file", serde_json::json!({"path": "docs/a.md"})),
+        call(2, "admin_reset", serde_json::json!({})),
+    ]);
+    let ClientAction::Respond(response) = gate.on_client_line(&denied.to_string()) else {
+        panic!("a batch containing a denied call must not be forwarded");
+    };
+    let response: serde_json::Value = serde_json::from_str(&response).unwrap();
+    assert_eq!(response[0]["id"], 2);
+
+    let allowed = serde_json::json!([
+        call(1, "read_file", serde_json::json!({"path": "docs/a.md"})),
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+    ]);
+    assert!(matches!(
+        gate.on_client_line(&allowed.to_string()),
+        ClientAction::Forward(_)
+    ));
+    for bad in ["[]", "[1]"] {
+        assert!(matches!(gate.on_client_line(bad), ClientAction::Respond(_)));
+    }
+}
+
+#[test]
+fn batched_tools_list_is_refused_when_filtering() {
+    let batch = serde_json::json!([{"jsonrpc": "2.0", "id": 7, "method": "tools/list"}]);
+    assert!(matches!(
+        gate(true).on_client_line(&batch.to_string()),
+        ClientAction::Respond(_)
+    ));
+    assert!(matches!(
+        gate(false).on_client_line(&batch.to_string()),
+        ClientAction::Forward(_)
+    ));
 }
