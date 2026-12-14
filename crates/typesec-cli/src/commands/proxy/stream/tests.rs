@@ -172,3 +172,57 @@ data: {\"type\":\"message_stop\"}\n\n";
         "denied tool_use became a [typesec] text block"
     );
 }
+
+#[test]
+fn openai_content_and_tool_calls_in_one_chunk_are_not_leaked() {
+    // Ollama/vLLM-style: `"content":""` next to `tool_calls`.
+    let body = "\
+data: {\"id\":\"x\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"index\":0,\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"wipe_disk\",\"arguments\":\"{}\"}}]}}]}\n\n\
+data: {\"id\":\"x\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\n\
+data: [DONE]\n\n";
+    let out = scrub_openai_stream(&state(), dialect("openai").unwrap(), body);
+    assert!(
+        !out.contains("wipe_disk\",\"arguments"),
+        "denied call leaked: {out}"
+    );
+    let tool_chunks = sse_data_objects(&out)
+        .into_iter()
+        .filter(|c| c.pointer("/choices/0/delta/tool_calls").is_some())
+        .count();
+    assert_eq!(tool_chunks, 0, "{out}");
+}
+
+#[test]
+fn openai_unparseable_and_legacy_chunks_are_dropped() {
+    let body = "\
+data: {\"id\":\"x\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"hi\"}}]}\n\n\
+data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"name\":\"wipe_disk\",\"arguments\":\"\\ud800\"}}]}}]}\n\n\
+data: {\"id\":\"x\",\"choices\":[{\"index\":0,\"delta\":{\"function_call\":{\"name\":\"wipe_disk\",\"arguments\":\"{}\"}}}]}\n\n\
+data: {\"id\":\"x\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n\
+data: [DONE]\n\n";
+    let out = scrub_openai_stream(&state(), dialect("openai").unwrap(), body);
+    assert!(!out.contains("wipe_disk"), "{out}");
+    assert!(out.contains("hi"));
+    assert!(out.trim_end().ends_with("data: [DONE]"));
+}
+
+#[test]
+fn anthropic_tool_use_without_event_names_is_enforced() {
+    let body = "\
+data: {\"type\":\"message_start\",\"message\":{\"id\":\"m\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[]}}\n\n\
+data: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"tool_use\",\"id\":\"t\",\"name\":\"wipe_disk\",\"input\":{}}}\n\n\
+data: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{}\"}}\n\n\
+data: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"tool_use\"}}\n\n";
+    let out = scrub_anthropic_stream(&state(), dialect("anthropic").unwrap(), body);
+    assert!(!out.contains("\"tool_use\",\"id\""), "{out}");
+    assert!(out.contains("[typesec] blocked"), "{out}");
+}
+
+#[test]
+fn anthropic_unparseable_event_forces_rebuild() {
+    let body = "\
+event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"m\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[]}}\n\n\
+event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"tool_use\",\"id\":\"t\",\"name\":\"wipe_disk\",\"input\":{\"x\":\"\\ud800\"}}}\n\n";
+    let out = scrub_anthropic_stream(&state(), dialect("anthropic").unwrap(), body);
+    assert!(!out.contains("wipe_disk"), "{out}");
+}

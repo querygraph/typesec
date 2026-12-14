@@ -17,6 +17,15 @@ by release version, then by the date the logical change landed.
   `lean` CI job that checks the proofs and that the goldens are current.
 - Document the theorem map, trust boundary, and proof-surfaced findings in
   `docs/formal-verification.md`.
+- **Security:** `typesec proxy` no longer passes tool calls through
+  unscrubbed. On enforced paths it requests `Accept-Encoding: identity` and
+  rejects (502) encoded or non-JSON success bodies instead of forwarding them;
+  streamed OpenAI chunks that carry `tool_calls` next to `content` forward
+  only the text; unparseable SSE chunks and legacy `function_call` deltas are
+  dropped (and force a rebuilt stream); Anthropic stream events are classified
+  by their payload `type`, not the optional `event:` line; legacy
+  `function_call` messages are scrubbed; and the Responses and batch APIs,
+  which return tool calls no codec enforces, are refused with 501.
 - **Security:** `typesec mcp-gate` now fails closed. Lines it cannot parse
   (lone surrogates, nesting past serde_json's limit, `NaN`) are answered with
   a JSON-RPC parse error instead of being forwarded, every element of a

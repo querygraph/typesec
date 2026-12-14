@@ -19,7 +19,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode, Uri};
@@ -92,6 +92,14 @@ impl ProxyState {
     }
 }
 
+/// API surfaces that return tool calls in a shape no codec enforces: the
+/// OpenAI Responses API and the (OpenAI and Anthropic) batch APIs, whose
+/// results carry model tool calls. Refused rather than proxied unchecked.
+fn is_unenforceable_path(path: &str) -> bool {
+    path.split('/')
+        .any(|segment| segment == "responses" || segment == "batches")
+}
+
 /// Which enforcement dialect a request path gets, if any.
 fn dialect_for_path(path: &str) -> Option<&'static Dialect> {
     if path.ends_with("/chat/completions") {
@@ -162,6 +170,14 @@ async fn forward(
     let path_and_query = uri
         .path_and_query()
         .map_or_else(|| uri.path().to_string(), ToString::to_string);
+    if is_unenforceable_path(uri.path()) {
+        return Ok((
+            StatusCode::NOT_IMPLEMENTED,
+            "typesec proxy: this API surface returns tool calls the proxy cannot enforce; \
+             use /chat/completions or /messages",
+        )
+            .into_response());
+    }
     let enforced = dialect_for_path(uri.path());
 
     // Rewrite the request body when this path is enforced.
@@ -178,6 +194,15 @@ async fn forward(
     let mut upstream_headers = headers.clone();
     upstream_headers.remove(axum::http::header::HOST);
     upstream_headers.remove(axum::http::header::CONTENT_LENGTH);
+    if enforced.is_some() {
+        // The scrubber must read the body: ask for it uncompressed rather
+        // than forwarding the client's Accept-Encoding (gzip would make the
+        // body opaque to the scrubber but not to the client).
+        upstream_headers.insert(
+            axum::http::header::ACCEPT_ENCODING,
+            axum::http::HeaderValue::from_static("identity"),
+        );
+    }
     let upstream_response = state
         .client
         .request(method, format!("{}{path_and_query}", state.upstream))
@@ -195,6 +220,13 @@ async fn forward(
         .is_some_and(|ct| ct.contains("text/event-stream"));
     response_headers.remove(axum::http::header::CONTENT_LENGTH);
     response_headers.remove(axum::http::header::TRANSFER_ENCODING);
+    let encoded = response_headers
+        .get(axum::http::header::CONTENT_ENCODING)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|enc| !enc.eq_ignore_ascii_case("identity"));
+    if enforced.is_some() && status.is_success() && encoded {
+        bail!("upstream sent an encoded body on an enforced path; refusing to pass it unscrubbed");
+    }
     let response_body = upstream_response
         .bytes()
         .await
@@ -212,7 +244,9 @@ async fn forward(
                 scrub_response(state, codec, &mut json);
                 Bytes::from(serde_json::to_vec(&json)?)
             }
-            Err(_) => response_body, // non-JSON success (unexpected): pass through
+            // Fail closed: a success body the scrubber cannot parse may still
+            // carry tool calls the client can parse.
+            Err(_) => bail!("upstream sent a non-JSON body on an enforced path"),
         },
         _ => response_body,
     };

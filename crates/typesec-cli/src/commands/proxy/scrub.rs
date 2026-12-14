@@ -63,6 +63,27 @@ fn scrub_openai(state: &ProxyState, codec: &Dialect, response: &mut Value) {
         let Some(message) = choice.get_mut("message") else {
             continue;
         };
+        // Legacy `functions` API: no binding surface, so never let a
+        // `function_call` through unchecked.
+        if let Some(legacy) = message
+            .as_object_mut()
+            .and_then(|m| m.remove("function_call"))
+        {
+            let name = legacy.get("name").and_then(Value::as_str).unwrap_or("?");
+            let note =
+                format!("[typesec] blocked legacy function_call '{name}': use the tools API");
+            let content = match message.get("content").and_then(Value::as_str) {
+                Some(existing) if !existing.is_empty() => format!("{existing}\n{note}"),
+                _ => note,
+            };
+            message["content"] = json!(content);
+            if choice.get("finish_reason").and_then(Value::as_str) == Some("function_call") {
+                choice["finish_reason"] = json!("stop");
+            }
+        }
+        let Some(message) = choice.get_mut("message") else {
+            continue;
+        };
         let Some(entries) = message.get("tool_calls").and_then(Value::as_array) else {
             continue;
         };

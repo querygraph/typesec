@@ -90,15 +90,32 @@ fn scrub_openai_stream(state: &ProxyState, codec: &Dialect, body: &str) -> Strin
     let mut tools: BTreeMap<i64, ToolAccum> = BTreeMap::new();
     let mut template: Option<Value> = None;
 
+    // Set when the upstream stream contains something the scrubber cannot
+    // vouch for (an unparseable chunk, a legacy `function_call` delta). The
+    // raw body is then never returned; only the rebuilt, checked stream is.
+    let mut opaque = false;
+
     for ev in &events {
         let data = ev.data.trim();
         if data == "[DONE]" {
             continue;
         }
-        let Ok(chunk) = serde_json::from_str::<Value>(data) else {
-            emit(&mut out, ev.name.as_deref(), data);
+        let Ok(mut chunk) = serde_json::from_str::<Value>(data) else {
+            // Fail closed: a chunk we cannot parse may still parse in the
+            // client and carry a tool call, so it is dropped.
+            opaque = true;
             continue;
         };
+        // Legacy `functions` API: the guard has no binding surface for it,
+        // so these deltas are dropped rather than passed through unchecked.
+        if let Some(delta) = chunk
+            .pointer_mut("/choices/0/delta")
+            .and_then(Value::as_object_mut)
+            && delta.remove("function_call").is_some()
+        {
+            opaque = true;
+        }
+        let data = &chunk.to_string();
         if template.is_none() {
             template = Some(chunk.clone());
         }
@@ -136,7 +153,23 @@ fn scrub_openai_stream(state: &ProxyState, codec: &Dialect, body: &str) -> Strin
             if !text.is_empty() {
                 content.push_str(text);
             }
-            emit(&mut out, ev.name.as_deref(), data);
+            if has_tool_calls {
+                // Some OpenAI-compatible servers send `"content": ""` next to
+                // `tool_calls`. Forward the text only; the tool calls wait for
+                // the verdict at end of stream.
+                let mut text_only = chunk.clone();
+                if let Some(delta) = text_only
+                    .pointer_mut("/choices/0/delta")
+                    .and_then(Value::as_object_mut)
+                {
+                    delta.remove("tool_calls");
+                }
+                if !text.is_empty() {
+                    emit(&mut out, ev.name.as_deref(), &text_only.to_string());
+                }
+            } else {
+                emit(&mut out, ev.name.as_deref(), data);
+            }
         } else if !has_tool_calls
             && choice
                 .get("finish_reason")
@@ -148,9 +181,22 @@ fn scrub_openai_stream(state: &ProxyState, codec: &Dialect, body: &str) -> Strin
         }
     }
 
-    // No tool calls at all — this wasn't a tool-call turn; stream as-is.
+    // No tool calls at all — this wasn't a tool-call turn; stream as-is,
+    // unless something was dropped, in which case the rebuilt stream is sent.
     if tools.is_empty() {
-        return body.to_string();
+        if !opaque {
+            return body.to_string();
+        }
+        emit(
+            &mut out,
+            None,
+            &synth_chunk(
+                template.as_ref(),
+                json!({"delta": {}, "index": 0, "finish_reason": "stop"}),
+            ),
+        );
+        emit(&mut out, None, "[DONE]");
+        return out;
     }
 
     // Reassemble the buffered tool calls into a non-streaming message and
@@ -261,12 +307,22 @@ fn scrub_anthropic_stream(state: &ProxyState, codec: &Dialect, body: &str) -> St
     let mut json_buffers: BTreeMap<i64, String> = BTreeMap::new();
     let mut stop_reason: Option<String> = None;
     let mut saw_tool_use = false;
+    // See `scrub_openai_stream`: once anything is dropped, the raw body is
+    // never passed through.
+    let mut opaque = false;
 
     for ev in &events {
         let Ok(data) = serde_json::from_str::<Value>(ev.data.trim()) else {
+            opaque = true;
             continue;
         };
-        match ev.name.as_deref() {
+        // Every Anthropic event payload names its own type; do not depend on
+        // the optional SSE `event:` line, which some compatible servers omit.
+        let kind = data
+            .get("type")
+            .and_then(Value::as_str)
+            .or(ev.name.as_deref());
+        match kind {
             Some("message_start") => {
                 if let Some(message) = data.get("message") {
                     message_base = message.clone();
@@ -322,7 +378,7 @@ fn scrub_anthropic_stream(state: &ProxyState, codec: &Dialect, body: &str) -> St
     }
 
     // Non-tool-use stream: nothing to enforce, pass through untouched.
-    if !saw_tool_use {
+    if !saw_tool_use && !opaque {
         return body.to_string();
     }
 

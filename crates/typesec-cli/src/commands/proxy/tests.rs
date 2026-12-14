@@ -125,3 +125,37 @@ fn anthropic_response_scrub_replaces_denied_blocks() {
     );
     assert_eq!(all_denied["stop_reason"], "end_turn");
 }
+
+#[test]
+fn unenforceable_surfaces_are_refused() {
+    for path in [
+        "/v1/responses",
+        "/v1/responses/resp_1",
+        "/v1/messages/batches/b/results",
+        "/v1/batches",
+    ] {
+        assert!(is_unenforceable_path(path), "{path}");
+    }
+    for path in ["/v1/chat/completions", "/v1/messages", "/v1/models"] {
+        assert!(!is_unenforceable_path(path), "{path}");
+    }
+}
+
+#[test]
+fn legacy_function_call_is_scrubbed() {
+    let mut response = json!({"choices": [{
+        "finish_reason": "function_call",
+        "message": {"role": "assistant", "content": null,
+                    "function_call": {"name": "wipe_disk", "arguments": "{}"}}
+    }]});
+    scrub_response(&state(false), dialect("openai").unwrap(), &mut response);
+    let choice = &response["choices"][0];
+    assert!(choice["message"].get("function_call").is_none());
+    assert_eq!(choice["finish_reason"], "stop");
+    assert!(
+        choice["message"]["content"]
+            .as_str()
+            .unwrap()
+            .contains("[typesec] blocked")
+    );
+}
