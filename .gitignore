@@ -13,3 +13,6 @@ docs/book/dist/* (*).epub
 docs/book/dist/* (*).pdf
 docs/book/dist/* (*).html
 docs/book/dist/* (*)-chapters
+
+# Lean build output
+proofs/lean/.lake/

@@ -354,6 +354,43 @@ Marciana memory. §5.2 keeps that delivery distinct from post-v1 native GQL,
 LanceDB, Sail, and hosted-service work; §6 records the completed TypeSec
 milestones.
 
+## Formal verification + fourth review (2026-12-14)
+
+`proofs/lean/` proves the authorization core in Lean 4 (model-level, with a
+Rust conformance test replaying the model's goldens); theorem map, trust
+boundary and proof-surfaced findings in `docs/formal-verification.md`. Keep
+`proofs/lean/golden/` current (`lake exe conformance`) when changing
+`combinator.rs` or the `lattice!` table — CI diffs it.
+
+Open findings from that review (none fixed yet; each gets its own commit):
+- **[S] fail-open transports:** `mcp-gate` forwards lines serde_json can't
+  parse (lone surrogates, >128 nesting) and JSON-RPC batch arrays unchecked
+  (`mcp_gate.rs:124,138`); `typesec proxy` forwards `Accept-Encoding`, gets
+  gzip it can't parse, and passes it through unscrubbed (`proxy.rs:215`);
+  OpenAI stream chunks with `"content":""` + `tool_calls` are emitted before
+  scrubbing (`proxy/stream.rs:135`); Responses API / legacy `function_call`
+  unparsed.
+- **[S] ODRL prohibitions fail open on missing context** (Lean
+  `odrl_not_antitone_in_context`, reproduced in Rust); invalid prohibition
+  target globs degrade to exact match.
+- **[S] DID replay via signature hex case** — replay store keyed on the hex
+  string, `hex_decode` accepts uppercase (`did/gateway.rs:289`); no cap on
+  sender-chosen `expires_time - created_time`; TypeDID profile limits enforced
+  only in `wrap`, not on receive.
+- **[S] Marciana:** `text_contains`/entity filters run over records above the
+  caller's clearance and return redacted hits → content oracle
+  (`vault.rs:387`); `memory.recall` takes its clearance ceiling from the
+  model's tool arguments and `Label::from_name` maps unknown names to
+  `Secret` (fail-open for a ceiling); `consolidate` drops quarantine,
+  purposes and retention; re-invalidation rewrites `invalid_at`;
+  process-local `mem-<n>` ids; `forget` swallows store errors.
+- **[S/medium]** JWT unknown-`kid` forces an unthrottled JWKS refetch;
+  WorkOS subject interpolated into the URL path unencoded; conversation
+  consent mints with default options (purpose dropped, scopes unchecked);
+  per-argument resources not path-normalized (`code/../x` matches `code/*`).
+- **[D] design:** `Secret` reveal authority = `Sensitive` (Lean
+  `secret_eq_sensitive`); `path_exists(x,x)` true for non-nodes.
+
 ## Releases
 
 Versioning is `0.MINOR.0` (a minor bump per release; in 0.x, minor may include

@@ -1,0 +1,9 @@
+name = "TypesecProofs"
+defaultTargets = ["TypesecProofs", "conformance"]
+
+[[lean_lib]]
+name = "TypesecProofs"
+
+[[lean_exe]]
+name = "conformance"
+root = "Conformance"

@@ -5,6 +5,19 @@ by release version, then by the date the logical change landed.
 
 ## Unreleased
 
+### 2026-12-14
+
+- Add a Lean 4 formalization of the authorization core (`proofs/lean`):
+  combinators, permission lattice, capability minting/coercion/expiry/
+  revocation, labeled values, agent typestate, RBAC, ODRL, graph policy, and
+  the tool-call guard, with an end-to-end theorem for a guarded
+  `DenyOverrides[RBAC, ODRL]` deployment. No `sorry`; standard axioms only.
+- Add `typesec-core/tests/lean_conformance.rs`, which replays the model's
+  1,364 combinator cases and the lattice table against the Rust code, and a
+  `lean` CI job that checks the proofs and that the goldens are current.
+- Document the theorem map, trust boundary, and proof-surfaced findings in
+  `docs/formal-verification.md`.
+
 ## 0.14.0 — Dorsoduro
 
 ### 2026-09-04

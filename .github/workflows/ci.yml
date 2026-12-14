@@ -81,3 +81,31 @@ jobs:
       - name: bench smoke
         working-directory: typesec
         run: cargo bench --workspace -- --test
+
+  lean:
+    name: lean proofs · conformance goldens
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Toolchain pinned by proofs/lean/lean-toolchain; no Mathlib dependency.
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Check proofs
+        working-directory: proofs/lean
+        run: |
+          lake build
+          ! grep -rnE '\bsorry\b|native_decide|^axiom ' TypesecProofs
+
+      # The Rust test `typesec-core/tests/lean_conformance.rs` replays these
+      # files against the real combinators and lattice; they must be exactly
+      # what the proven model produces.
+      - name: Goldens are up to date
+        working-directory: proofs/lean
+        run: |
+          lake exe conformance
+          git diff --exit-code golden/
