@@ -78,3 +78,25 @@ fn denies_on_parse_error() {
         PolicyResult::Deny(_)
     ));
 }
+
+/// Regression: the subject was interpolated into the URL path unencoded, so
+/// `om_1/../../x` or `om_1?y` could address a different WorkOS endpoint.
+#[test]
+fn subject_is_one_encoded_path_segment() {
+    let hostile = "om_1/../../evil?authorized=true#";
+    let raw =
+        format!("https://api.workos.test/authorization/organization_memberships/{hostile}/check");
+    let http = StaticHttpClient::new().with_response(&raw, json!({ "authorized": true }));
+    let engine = WorkOsFgaEngine::with_http("sk_test", "https://api.workos.test", Arc::new(http));
+    assert!(matches!(
+        check(&engine, hostile, "edit", "project/proj_123"),
+        PolicyResult::Deny(_)
+    ));
+
+    assert_eq!(
+        encode_path_segment(hostile),
+        "om_1%2F..%2F..%2Fevil%3Fauthorized%3Dtrue%23"
+    );
+    assert_eq!(encode_path_segment(".."), "%2E%2E");
+    assert_eq!(encode_path_segment("om_01H-x.y~z"), "om_01H-x.y~z");
+}

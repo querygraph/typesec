@@ -17,6 +17,9 @@ by release version, then by the date the logical change landed.
   `lean` CI job that checks the proofs and that the goldens are current.
 - Document the theorem map, trust boundary, and proof-surfaced findings in
   `docs/formal-verification.md`.
+- **Security:** `WorkOsFgaEngine` percent-encodes the subject as one URL
+  path segment, so a subject containing `/`, `..`, `?` or `#` can no longer
+  send the authorization check to a different WorkOS endpoint.
 - **Security:** `JwtAuthenticator` lets an unknown `kid` force a JWKS
   refetch only when the cache is older than the new `MIN_FORCED_REFRESH`
   (30 s). Before this, every forged token caused an outbound fetch.

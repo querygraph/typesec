@@ -89,6 +89,23 @@ impl WorkOsFgaEngine {
     }
 }
 
+/// Percent-encode everything but RFC 3986 unreserved characters, so the
+/// value stays a single path segment. `.` and `..` are encoded too.
+fn encode_path_segment(value: &str) -> String {
+    if value == "." || value == ".." {
+        return value.replace('.', "%2E");
+    }
+    let mut out = String::with_capacity(value.len());
+    for byte in value.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
+            out.push(char::from(byte));
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
 impl PolicyEngine for WorkOsFgaEngine {
     fn check(&self, subject: &SubjectId, action: &str, resource: &ResourceId) -> PolicyResult {
         let subject = subject.as_str();
@@ -100,10 +117,12 @@ impl PolicyEngine for WorkOsFgaEngine {
             Err(reason) => return PolicyResult::delegate("workos", reason),
         };
 
+        // The subject is caller-influenced: encode it as one path segment so
+        // `../`, `?` or `#` cannot redirect the check to another endpoint.
         let url = format!(
             "{}/authorization/organization_memberships/{}/check",
             self.engine.base_url(),
-            subject
+            encode_path_segment(subject)
         );
         let body = json!({
             "permission_slug": request.permission_slug,
