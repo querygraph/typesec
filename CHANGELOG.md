@@ -92,6 +92,16 @@ by release version, then by the date the logical change landed.
   answers from the Rust crates themselves. Not constant time: Ed25519
   signing, X25519 and Poly1305 have timing side channels (see
   `oxcaml/crypto/README.md`).
+- Port the rest of `typesec-cli` to OxCaml.
+  - Commands: `check --audit-log`, `replay`, `run`, `generate`, `mcp-gate`,
+    `proxy` and `memory-serve`, plus clap-compatible help and usage
+    errors.
+  - Support: an HTTP/1.1 server and a libcurl upstream leg for the proxy
+    (`oxcaml/server/`).
+  - Tests: `test/cli_differential.py` covers 3,846 cases against the Rust
+    binary with 0 differences, including scripted MCP sessions and proxy
+    sessions with SSE scrubbing; 44 Rust CLI unit tests are ported.
+  - The fail-closed transport behaviour matches Rust.
 - **Security (breaking): `Secret` is now strictly stronger than
   `Sensitive`.**
   - New permission `CanReadSecret` (`read_secret`). It implies

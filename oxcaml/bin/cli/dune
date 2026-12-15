@@ -1,0 +1,6 @@
+; The `typesec` CLI, ported from crates/typesec-cli: clap-compatible argument
+; handling and every subcommand. A library so the tests in ../test can reach
+; the pure cores (gate, scrubbers, replay).
+(library
+ (name typesec_cli)
+ (libraries typesec typesec_agent typesec_memory typesec_codegen typesec_server unix threads.posix))

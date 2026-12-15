@@ -1,0 +1,6 @@
+; Tests of the CLI port: crates/typesec-cli/src/commands/**/tests.rs, plus
+; the clap emulation. The differential against the Rust binary is
+; ../../test/cli_differential.py.
+(test
+ (name cli_tests)
+ (libraries typesec typesec_cli test_harness unix))
