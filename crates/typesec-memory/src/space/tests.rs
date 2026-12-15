@@ -22,3 +22,18 @@ fn memory_ids_are_unique_and_monotonic() {
     assert_ne!(a, b);
     assert!(a.as_str().starts_with("mem-"));
 }
+
+/// Regression: ids were `mem-<n>` from a per-process counter, so a restarted
+/// process minted ids already present in a persistent store.
+#[test]
+fn memory_ids_are_not_process_local_counters() {
+    let a = MemoryId::next();
+    let b = MemoryId::next();
+    assert_ne!(a, b);
+    assert!(a < b, "ids are ordered within a process");
+    let hex = a.as_str().strip_prefix("mem-").expect("mem- prefix");
+    assert_eq!(hex.len(), 40);
+    assert!(hex.bytes().all(|byte| byte.is_ascii_hexdigit()));
+    // The random tail differs between ids minted at the same instant.
+    assert_ne!(a.as_str()[28..], b.as_str()[28..]);
+}

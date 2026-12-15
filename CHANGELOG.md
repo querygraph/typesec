@@ -17,6 +17,9 @@ by release version, then by the date the logical change landed.
   `lean` CI job that checks the proofs and that the goldens are current.
 - Document the theorem map, trust boundary, and proof-surfaced findings in
   `docs/formal-verification.md`.
+- **Fix (Marciana):** `MemoryId::next` mints `mem-<time><counter><random>`
+  ids (40 hex digits) instead of a per-process `mem-<n>` counter, which
+  restarted processes reused against persistent stores.
 - **Security (Marciana):** `MemoryVault::consolidate` no longer launders
   restrictions. A summary inherits quarantine from any source, is limited to
   the purposes all restricted sources permit (`DisjointSourcePurposes` when

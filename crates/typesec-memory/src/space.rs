@@ -61,15 +61,34 @@ impl Resource for MemorySpace {
     }
 }
 
-/// A globally-unique record id (`mem-<n>`), monotonic within a process.
+/// A globally-unique record id: `mem-<time><counter><random>` in hex.
+///
+/// Ids must be unique across processes, not just within one: a persistent
+/// store outlives the process that minted its ids, and a restarted process
+/// reusing `mem-1` would collide with (and could overwrite) a stored record.
+/// The microsecond timestamp keeps ids roughly time-ordered, the counter
+/// keeps them strictly ordered within a process, and 64 random bits separate
+/// processes.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct MemoryId(String);
 
 impl MemoryId {
     /// Mint a fresh id.
+    ///
+    /// # Panics
+    ///
+    /// If the OS random source is unavailable: an id that might collide with
+    /// a stored record is never minted.
     pub fn next() -> Self {
-        static COUNTER: AtomicU64 = AtomicU64::new(1);
-        Self(format!("mem-{}", COUNTER.fetch_add(1, Ordering::Relaxed)))
+        static COUNTER: AtomicU64 = AtomicU64::new(0);
+        let micros = chrono::Utc::now().timestamp_micros().max(0) as u64;
+        let counter = COUNTER.fetch_add(1, Ordering::Relaxed) as u32;
+        let mut random = [0u8; 8];
+        getrandom::fill(&mut random).expect("OS random source for memory ids");
+        Self(format!(
+            "mem-{micros:016x}{counter:08x}{:016x}",
+            u64::from_be_bytes(random)
+        ))
     }
 
     /// Wrap an externally-supplied id (e.g. loaded from a store).
