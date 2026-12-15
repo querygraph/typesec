@@ -158,15 +158,30 @@ fn unknown_kid_triggers_one_jwks_refetch() {
     use crate::http::RecordingHttpClient;
     let jwks_url = "https://issuer.example/.well-known/jwks.json";
     let (config, jwks) = hs256_config_and_jwks(jwks_url);
-    let http = RecordingHttpClient::new().with_response(jwks_url, jwks);
-    let auth = JwtAuthenticator::with_http(config, Arc::new(http.clone()));
+    let http = RecordingHttpClient::new().with_response(jwks_url, jwks.clone());
+    let auth = JwtAuthenticator::with_http(config.clone(), Arc::new(http.clone()));
 
+    // A cache older than MIN_FORCED_REFRESH (here: no caching at all) is
+    // refetched once on an unknown kid, in case the IdP rotated keys.
+    let mut uncached = config.clone();
+    uncached.jwks_ttl = std::time::Duration::ZERO;
+    let fresh_http = RecordingHttpClient::new().with_response(jwks_url, jwks.clone());
+    let fresh = JwtAuthenticator::with_http(uncached, Arc::new(fresh_http.clone()));
     let token = hs256_token(Some("rotated-away-key"));
-    let result = auth.verify(&token);
-
-    assert!(matches!(result, Err(JwtAuthError::MissingKey)));
+    assert!(matches!(
+        fresh.verify(&token),
+        Err(JwtAuthError::MissingKey)
+    ));
     // Initial fetch + one rotation-driven refetch, no more.
-    assert_eq!(http.requests().len(), 2);
+    assert_eq!(fresh_http.requests().len(), 2);
+
+    // Regression: the kid is attacker-chosen, so a flood of forged tokens
+    // must not each force a JWKS fetch while the cache is recent.
+    for n in 0..50 {
+        let token = hs256_token(Some(&format!("forged-{n}")));
+        assert!(matches!(auth.verify(&token), Err(JwtAuthError::MissingKey)));
+    }
+    assert_eq!(http.requests().len(), 1, "recent cache: no forced refetch");
 }
 
 #[test]

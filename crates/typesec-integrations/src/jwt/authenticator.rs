@@ -1,7 +1,7 @@
 //! JWT authenticator that verifies tokens against a JWKS endpoint.
 
 use std::sync::{Arc, PoisonError, RwLock};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use jsonwebtoken::{
     DecodingKey, TokenData, Validation, decode, decode_header,
@@ -13,6 +13,10 @@ use crate::http::{HttpClient, ReqwestHttpClient};
 
 use super::claims::{JwtClaims, VerifiedSubject};
 use super::config::OidcConfig;
+
+/// Minimum age of the cached JWKS before an unknown `kid` may force a
+/// refetch. Bounds the outbound requests a flood of forged tokens can cause.
+pub const MIN_FORCED_REFRESH: Duration = Duration::from_secs(30);
 
 /// JWT authenticator that verifies tokens against a JWKS endpoint.
 pub struct JwtAuthenticator {
@@ -74,7 +78,8 @@ impl JwtAuthenticator {
     /// Resolve the signing key for a token header.
     ///
     /// - With a `kid`: look it up in the cached JWKS; on a miss, re-fetch the
-    ///   JWKS once (the IdP may have rotated keys) before failing.
+    ///   JWKS once (the IdP may have rotated keys) before failing — unless the
+    ///   cache was fetched within `MIN_FORCED_REFRESH`.
     /// - Without a `kid`: only unambiguous key sets are accepted — if the JWKS
     ///   holds more than one key, the token is rejected rather than verified
     ///   against an arbitrary key.
@@ -101,13 +106,20 @@ impl JwtAuthenticator {
         // The cached JWKS is not invariant-bearing, so recover the guard if a
         // prior holder panicked rather than poisoning every future auth (matches
         // the gateway's lock-recovery policy).
-        if !force_refresh
-            && let Some(cached) = self
-                .jwks
-                .read()
-                .unwrap_or_else(PoisonError::into_inner)
-                .as_ref()
-            && cached.fetched_at.elapsed() < self.config.jwks_ttl
+        // A forced refresh (unknown `kid`) is honored at most once per
+        // `MIN_FORCED_REFRESH`: the `kid` is attacker-chosen, so without this
+        // every forged token would trigger a JWKS fetch.
+        let fresh_for = if force_refresh {
+            MIN_FORCED_REFRESH.min(self.config.jwks_ttl)
+        } else {
+            self.config.jwks_ttl
+        };
+        if let Some(cached) = self
+            .jwks
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()
+            && cached.fetched_at.elapsed() < fresh_for
         {
             return Ok(cached.keys.clone());
         }

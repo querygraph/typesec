@@ -18,7 +18,9 @@ pub struct OidcConfig {
     /// How long fetched JWKS keys are cached before re-fetching.
     ///
     /// The cache is also refreshed eagerly when a token references an unknown
-    /// `kid`, so key rotation at the IdP is picked up without a restart.
+    /// `kid`, so key rotation at the IdP is picked up without a restart — at most
+    /// once per [`MIN_FORCED_REFRESH`](super::MIN_FORCED_REFRESH), since the `kid` is
+    /// attacker-chosen.
     pub jwks_ttl: Duration,
 }
 

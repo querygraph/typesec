@@ -17,6 +17,9 @@ by release version, then by the date the logical change landed.
   `lean` CI job that checks the proofs and that the goldens are current.
 - Document the theorem map, trust boundary, and proof-surfaced findings in
   `docs/formal-verification.md`.
+- **Security:** `JwtAuthenticator` lets an unknown `kid` force a JWKS
+  refetch only when the cache is older than the new `MIN_FORCED_REFRESH`
+  (30 s). Before this, every forged token caused an outbound fetch.
 - **Fix (Marciana):** `MemoryToolRouter` accepts a `space` argument only
   in the exact form `memory/<owner>/<name>` (no empty, `.` or `..`
   segments). It no longer rewrites other shapes into a different resource

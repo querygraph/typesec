@@ -380,7 +380,7 @@ Findings from that review (each fix gets its own commit; struck = fixed):
   rewrites `invalid_at`; `forget` swallows store errors~~ — fixed;
   ~~process-local `mem-<n>` ids~~ — fixed. ~~Router `space` argument
   rewritten into another resource id~~ — fixed.
-- **[S/medium]** JWT unknown-`kid` forces an unthrottled JWKS refetch;
+- **[S/medium]** ~~JWT unknown-`kid` forces an unthrottled JWKS refetch~~ — fixed;
   WorkOS subject interpolated into the URL path unencoded; conversation
   consent mints with default options (purpose dropped, scopes unchecked);
   per-argument resources not path-normalized (`code/../x` matches `code/*`).
