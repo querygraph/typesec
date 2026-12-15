@@ -7,6 +7,13 @@ by release version, then by the date the logical change landed.
 
 ### 2026-12-14
 
+- Fix `examples/odrl_agent.rs`. Scenarios 1 and 3 printed "Unexpected
+  denial" because the purpose was set with `OdrlEngine::with_context`, which
+  only the plain `check` reads; minting evaluates the request's own context.
+  Each scenario now passes its purpose with the request
+  (`request_capability_with` and `MintOptions::context`). The bug predates
+  this release.
+
 - Fix `examples/provider_integrations.rs`, which panicked once the WorkOS
   engine began percent-encoding the subject in its URL. Its mock HTTP
   response is now keyed on the encoded URL (`user%40example.com`). CI

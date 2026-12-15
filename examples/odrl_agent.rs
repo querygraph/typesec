@@ -10,7 +10,8 @@
 //! ## What this shows
 //!
 //! 1. **Constraint evaluation**: Permissions carry conditions like `purpose=analytics`
-//!    and `dateTime < 2027-01-01`. The engine evaluates these at runtime.
+//!    and `dateTime < 2027-01-01`. The engine evaluates these at runtime, against
+//!    the context each capability request carries (`MintOptions::context`).
 //!
 //! 2. **Prohibition supremacy**: Even if a permission rule matches, a prohibition
 //!    on the same action takes precedence. The `exfiltrate` prohibition can never
@@ -25,11 +26,12 @@ use std::sync::Arc;
 
 use typesec_agent::SecureAgent;
 use typesec_core::{
-    Credentials, Resource,
+    Credentials, MintOptions, RequestContext, Resource,
     permissions::{AiCanExfiltrate, AiCanInfer, CanRead},
     resource::GenericResource,
+    typestate::Authenticated,
 };
-use typesec_odrl::{OdrlEngine, constraint::ConstraintContext};
+use typesec_odrl::OdrlEngine;
 
 const POLICY: &str = r#"
 policies:
@@ -65,6 +67,25 @@ policies:
         target: "asset:customer-data"
 "#;
 
+/// The summarizer agent, authenticated against the ODRL policy alone.
+fn summarizer() -> SecureAgent<Authenticated> {
+    let engine: Arc<dyn typesec_core::policy::PolicyEngine> =
+        Arc::new(OdrlEngine::from_yaml(POLICY).expect("parse ok"));
+    SecureAgent::new(engine)
+        .authenticate_unverified(Credentials::new("agent:summarizer", "tok"))
+        .expect("auth")
+}
+
+/// Mint options carrying the request's purpose. The purpose travels with
+/// each capability request: it is what the ODRL constraints are evaluated
+/// against when the capability is minted.
+fn for_purpose(purpose: &str) -> MintOptions {
+    MintOptions {
+        context: RequestContext::new().with_purpose(purpose),
+        ..MintOptions::default()
+    }
+}
+
 #[tokio::main]
 async fn main() {
     tracing_subscriber::fmt().with_env_filter("info").init();
@@ -76,17 +97,12 @@ async fn main() {
     // ── Scenario 1: correct purpose → allowed ────────────────────────────────
     println!("--- Scenario 1: purpose=analytics (should be allowed) ---");
     {
-        let ctx = ConstraintContext::default().with_purpose("analytics");
-        let engine = OdrlEngine::from_yaml(POLICY)
-            .expect("parse ok")
-            .with_context(ctx);
-        let engine_arc: Arc<dyn typesec_core::policy::PolicyEngine> = Arc::new(engine);
+        let agent = summarizer();
 
-        let agent = SecureAgent::new(engine_arc)
-            .authenticate_unverified(Credentials::new("agent:summarizer", "tok"))
-            .expect("auth");
-
-        match agent.request_capability::<CanRead, _>(&customer_data).await {
+        match agent
+            .request_capability_with::<CanRead, _>(&customer_data, for_purpose("analytics"))
+            .await
+        {
             Ok(cap) => {
                 println!("✓ Read allowed: {cap}");
                 agent
@@ -108,17 +124,12 @@ async fn main() {
     // ── Scenario 2: wrong purpose → no matching rule → delegate ──────────────
     println!("--- Scenario 2: purpose=billing (should delegate / deny) ---");
     {
-        let ctx = ConstraintContext::default().with_purpose("billing");
-        let engine = OdrlEngine::from_yaml(POLICY)
-            .expect("parse ok")
-            .with_context(ctx);
-        let engine_arc: Arc<dyn typesec_core::policy::PolicyEngine> = Arc::new(engine);
+        let agent = summarizer();
 
-        let agent = SecureAgent::new(engine_arc)
-            .authenticate_unverified(Credentials::new("agent:summarizer", "tok"))
-            .expect("auth");
-
-        match agent.request_capability::<CanRead, _>(&customer_data).await {
+        match agent
+            .request_capability_with::<CanRead, _>(&customer_data, for_purpose("billing"))
+            .await
+        {
             Ok(cap) => println!("✗ Unexpected cap: {cap}"),
             Err(e) => println!("✓ No cap (expected — wrong purpose): {e}"),
         }
@@ -128,18 +139,10 @@ async fn main() {
     // ── Scenario 3: AI inference with valid purpose ───────────────────────────
     println!("--- Scenario 3: ai:infer with purpose=audit (allowed via isPartOf) ---");
     {
-        let ctx = ConstraintContext::default().with_purpose("audit");
-        let engine = OdrlEngine::from_yaml(POLICY)
-            .expect("parse ok")
-            .with_context(ctx);
-        let engine_arc: Arc<dyn typesec_core::policy::PolicyEngine> = Arc::new(engine);
-
-        let agent = SecureAgent::new(engine_arc)
-            .authenticate_unverified(Credentials::new("agent:summarizer", "tok"))
-            .expect("auth");
+        let agent = summarizer();
 
         match agent
-            .request_capability::<AiCanInfer, _>(&customer_data)
+            .request_capability_with::<AiCanInfer, _>(&customer_data, for_purpose("audit"))
             .await
         {
             Ok(cap) => println!("✓ Inference allowed: {cap}"),
@@ -152,18 +155,10 @@ async fn main() {
     println!("--- Scenario 4: exfiltrate (unconditional prohibition) ---");
     {
         // Even with analytics purpose, exfiltration is prohibited.
-        let ctx = ConstraintContext::default().with_purpose("analytics");
-        let engine = OdrlEngine::from_yaml(POLICY)
-            .expect("parse ok")
-            .with_context(ctx);
-        let engine_arc: Arc<dyn typesec_core::policy::PolicyEngine> = Arc::new(engine);
-
-        let agent = SecureAgent::new(engine_arc)
-            .authenticate_unverified(Credentials::new("agent:summarizer", "tok"))
-            .expect("auth");
+        let agent = summarizer();
 
         match agent
-            .request_capability::<AiCanExfiltrate, _>(&customer_data)
+            .request_capability_with::<AiCanExfiltrate, _>(&customer_data, for_purpose("analytics"))
             .await
         {
             Ok(cap) => println!("✗ Exfiltration cap granted (SECURITY BUG!): {cap}"),
