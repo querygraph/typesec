@@ -1,0 +1,3 @@
+(test
+ (name umbrella_test)
+ (libraries typesec_umbrella typesec_umbrella_full))

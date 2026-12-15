@@ -393,20 +393,24 @@ Findings from that review (each fix gets its own commit; struck = fixed):
 
 ## OxCaml port (2026-12-14)
 
-`oxcaml/` ports the authorization core and the whole Python-facing surface to
-OxCaml (switch `5.4.0+ox`; stock OCaml is not targeted). The Python package
-keeps its API, and only `typesec._native` changed. The Rust workspace stays the
-reference and the differential oracle. Keep these at **0 behavior
-differences** when changing either side:
+`oxcaml/` ports every crate except `typesec-wasm` to OxCaml (switch
+`5.4.0+ox`; stock OCaml is not targeted): core, rbac, odrl, agent, macro (ppx),
+memory, integrations (DID, receipts, JWT, providers, own pure-OCaml crypto,
+not constant time), CLI and umbrella. The Python package keeps its API, and
+only `typesec._native` changed. The Rust workspace stays the reference and
+the differential oracle. Keep these at **0 behavior differences** when
+changing either side:
 - `oxcaml/test/differential.py`: build the PyO3 extension with `cargo rustc -p
   typesec-python --release --features extension-module --lib` (macOS: `-- -C
   link-arg=-undefined -C link-arg=dynamic_lookup`), then run the corpus under
   both backends and `--compare` the outputs;
 - `oxcaml/test/cli_differential.py <rust typesec> <typesec.exe>`.
 
-`dune test` replays `proofs/lean/golden/` and runs the compile-fail guards in
-`test/negative/`. Scope, deliberate fail-closed differences and what is not
-ported: `oxcaml/README.md`.
+Per-area Rust oracles (crypto, JWT, DID/receipts, codegen, core probe) are
+listed in `oxcaml/README.md` § verification; their committed corpora replay in
+`dune test`, which also replays `proofs/lean/golden/` and runs every ported
+trybuild guard. Crate map, fail-closed differences and the wasm gap:
+`oxcaml/README.md`.
 
 ## Releases
 

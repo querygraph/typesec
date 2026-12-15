@@ -140,6 +140,11 @@ by release version, then by the date the logical change landed.
   The security fixes from the review hold: kid/nonce in the signing input,
   AEAD-bound headers, signature-normalised replay keys, the lifetime cap,
   future-date rejection and the payload limit.
+- Add the OxCaml umbrella libraries `typesec_umbrella` (the default features
+  of the `typesec` crate) and `typesec_umbrella_full` (with integrations).
+  Rewrite `oxcaml/README.md` as the crate map and verification record of
+  the full port. `typesec-wasm` is the one crate not ported: it needs
+  `wasm_of_ocaml`, which is not installed on the OxCaml switch.
 - **Security (breaking): `Secret` is now strictly stronger than
   `Sensitive`.**
   - New permission `CanReadSecret` (`read_secret`). It implies

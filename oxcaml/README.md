@@ -1,107 +1,131 @@
 # TypeSec in OxCaml
 
-This directory is the OxCaml port of the TypeSec authorization core, and the
-native layer behind the Python package. `typesec` on Python (`TypesecGate`,
-`ToolGate`, `MemoryGate`, `Decision`, `check`, `validate`, plus the pure-Python
-`report` and `adapters`) keeps its API and behavior. Only `typesec._native`
-changed: it is now a `ctypes` binding to `typesec_native.so` built here,
-replacing the PyO3 extension.
+This directory ports the whole Rust TypeSec workspace to OxCaml, except
+`typesec-wasm` (see below). It is also the native layer behind the Python
+package:
+- The `typesec` package keeps its API and behavior: `TypesecGate`,
+  `ToolGate`, `MemoryGate`, `Decision`, `check`, `validate`, and the
+  pure-Python `report` and `adapters`.
+- Only `typesec._native` changed. It is now a `ctypes` binding to
+  `typesec_native.so` built here, in place of the PyO3 extension.
 
-Everything here builds on the **OxCaml** switch `5.4.0+ox` (OxCaml 5.4.0).
-Stock OCaml is not targeted. The code uses no OxCaml-only syntax, but the
-build, the tests and the measurements below were all done on OxCaml.
+Everything here is built and tested on the **OxCaml** switch `5.4.0+ox`
+(OxCaml 5.4.0). Stock OCaml is not targeted, and none of the results below
+were measured on it.
 
 ```bash
-opam exec --switch 5.4.0+ox -- dune build   # library, typesec CLI, typesec_native.so
-opam exec --switch 5.4.0+ox -- dune test    # unit tests, Lean goldens, compile-fail guards
-pip install crates/typesec-python            # wheel with the .so (from the repo root)
+opam exec --switch 5.4.0+ox -- dune build   # every library, the typesec CLI, typesec_native.so
+opam exec --switch 5.4.0+ox -- dune test    # all suites, golden replays, compile-fail guards
+pip install crates/typesec-python            # wheel carrying the .so (from the repo root)
 ```
 
-## Layout
+The only libraries used are the switch's stdlib, `unix`, `threads`, `re`,
+`zarith` and `ppxlib`, plus the system libcurl. Crypto, JSON, YAML and
+HTTP serving are implemented here.
 
-| Path | What it is | Rust counterpart |
+## Crate map
+
+| Rust crate | OxCaml | Notes |
 |---|---|---|
-| `lib/perm.mli` | sealed permissions (phantom types) and the implication lattice as abstract witnesses | `permissions.rs`, `lattice.rs` |
-| `lib/capability.mli` | unforgeable `('p, 'r) Capability.t`; `mint` is the only constructor and is audited | `capability.rs`, `policy/mint.rs` |
-| `lib/secure_value.mli` | label-indexed values; `reveal` needs a `('p, 'l) reveals` witness; secrets need `read_secret`, and declassifying one needs two capabilities | `secure_value/` |
-| `lib/policy.ml`, `combinator.ml`, `audit.ml` | the engine contract, the four combining strategies, audit sinks | `policy/`, `combinator.rs` |
-| `lib/glob.ml` | a line-for-line port of the `glob` 0.3.4 crate with TypeSec's match options | `glob.rs` + `glob` crate |
-| `lib/rbac.ml`, `odrl.ml`, `graph_policy.ml` | the three policy engines | `typesec-rbac`, `typesec-odrl` |
-| `lib/tool_guard.ml`, `dialects.ml`, `json_schema.ml` | deny-by-default tool-call guarding, the five dialect codecs, `args_schema` validation | `typesec-agent::interop` |
-| `lib/memory.ml` | the Marciana vault and tool router behind `MemoryGate` | `typesec-memory` (vault, router, in-memory store) |
-| `lib/json.ml`, `yaml.ml`, `yaml_decode.ml`, `rfc3339.ml` | serde_json-compatible JSON, a YAML subset, serde-style decoding, chrono-style timestamps | serde_json, serde_norway, chrono |
-| `native/` | `typesec_call(op, json)` / `typesec_free` C ABI and the dispatcher | `typesec-python` (PyO3) |
-| `bin/typesec.ml` | `typesec check` / `typesec validate` | `typesec-cli` |
+| `typesec-core` | `lib/` (library `typesec`) | permissions, lattice, capabilities with revocation and mint options, labeled values, policy, combinators and builder, audit, agent typestate |
+| `typesec-rbac` | `lib/rbac.ml`, `lib/graph_policy.ml`, `codegen/` | RBAC and graph engines; the code generator (Rust output byte-identical, plus an OCaml target); Cypher DDL helpers |
+| `typesec-odrl` | `lib/odrl.ml` | three-valued constraints, prohibitions, duties |
+| `typesec-agent` | `agent/` (`typesec_agent`), `lib/tool_guard.ml`, `lib/dialects.ml`, `lib/json_schema.ml` | SecureAgent, ProtectedTool, registry, conversation typestate, the deny-by-default guard and five dialect codecs |
+| `typesec-macro` | `ppx/` (`typesec_ppx`) | `[@@deriving typesec_role]`, `[%%typesec_policy]`, `let%typesec_tool` |
+| `typesec-memory` | `memory/` (`typesec_memory`), `integrations/ollama/`, `receipt/memory/` | Marciana: vault, stores, index, governed sources, cognition, router; Ollama extractor; the `receipts` feature |
+| `typesec-integrations` | `did/`, `receipt/`, `integrations/`, `http/` | DID/TypeDID envelopes and gateway, signed receipts, JWT/OIDC, WorkOS, Arcade, Pydantic AI, OTel sink, `HttpClient` |
+| (crypto crates) | `crypto/` (`typesec_crypto`) | SHA-2, HMAC, base64, Ed25519, X25519, ChaCha20-Poly1305, RSA/ECDSA verification |
+| `typesec-cli` | `bin/`, `server/` | every subcommand: check (with `--audit-log`), validate, run, generate, mcp-gate, proxy, memory-serve, replay |
+| `typesec-python` | `native/` + `crates/typesec-python/python/typesec/_native.py` | C ABI `typesec_call(op, json)` and the ctypes shim |
+| `typesec` (umbrella) | `umbrella/` (`typesec_umbrella`, `typesec_umbrella_full`) | default features, and `full` with integrations |
+| `typesec-wasm` | — | not ported; see below |
 
-## The type-level guarantees
+## Type-level guarantees
 
 In Rust, sealed traits and private constructors carry the security
-invariants. Here, abstract types in `.mli` files carry them. You cannot write
-a capability literal, invent a permission or a lattice edge, or reveal a
-`secret` value with anything but `read_secret`. `test/negative/` holds the
-compile-fail guards, the counterpart of the Rust trybuild tests: each case
-must be rejected by the type checker, and a control file shows the
-legitimate counterpart type-checks.
+invariants. Here, abstract types, phantom types and GADTs in `.mli` files
+carry them. Every Rust trybuild compile-fail case has a dune rule that
+requires the type checker to reject it with the expected error text. These
+guards live in:
+- `coretest/negative/`
+- `agent/test/negative/`
+- `memory/test/negative/`
+- `receipt/test/negative/`
+- `ppx/test/fail/`
+
+Each set has a control file that must compile.
 
 ## How the port is verified
 
-- **Lean goldens** (`test/unit.ml`). The permission lattice and all 1,364
-  combinator cases in `proofs/lean/golden/` are replayed against the OxCaml
-  code, the same contract the Rust conformance test enforces.
-- **Python differential** (`test/differential.py`). 22,079 cases are run
-  through the Rust PyO3 extension and through the OxCaml backend, and the
-  results are diffed. The cases cover:
-  - the three example policies across subjects, actions, resources and purposes;
-  - glob edge cases plus 3,000 seeded random patterns;
-  - ODRL operators against present and missing context;
-  - graph-policy validation;
-  - `ToolGate` argument checks and all five dialects;
-  - `MemoryGate` flows;
-  - YAML syntax variants;
-  - error types and messages.
+Each part is checked against the Rust implementation itself, not only
+against its own tests:
 
-  Result: **0 behavior differences**. One message-only difference remains
-  (libyaml's wording for a flow collection cut off at end of input). Four
-  cases are the deliberate refusals listed below.
-- **CLI differential** (`test/cli_differential.py`). 2,064 `check` /
-  `validate` invocations are compared with the Rust `typesec` binary on exit
-  code, stdout and error line. Result: **0 differences**.
-- **Examples.** `agent_interop_demo.py` and the company-graph examples print
-  byte-identical output on both backends.
+| Area | Check | Result |
+|---|---|---|
+| Lean model | `test/unit.ml`, `coretest/`: lattice and 1,364 combinator goldens | all agree |
+| Python package | `test/differential.py`: 22,079 cases through the PyO3 extension and through OxCaml | 0 behavior differences (see the deviations below) |
+| CLI | `test/cli_differential.py`: 3,846 cases (one-shot commands, audit/replay, MCP sessions, memory-serve, proxy sessions with SSE scrubbing) | 0 differences |
+| Core/agent | `coretest/differential/run.sh` | 51/51 observable strings identical |
+| Codegen and macros | `codegen/test/differential.py`, `ppx/test/macro_differential.py` | 0 differences over about 2,250 cases |
+| Crypto | RFC/FIPS vectors, plus a Rust-crate corpus (2,470 replayed in `dune test`, about 24,000 run) | 0 mismatches |
+| JWT/providers | Rust oracle corpus (1,011 replayed in `dune test`, about 36,000 run) | 0 differences |
+| DID/receipts | Rust oracle (about 30,000 requests; both sides open each other's envelopes; re-sealed envelopes, tokens and documents byte-identical) | 0 differences |
+| Memory | all crate tests, plus byte-identical record/proposal/digest JSON | pass |
+
+All the Rust tests of each crate are ported as OCaml tests.
 
 ## Deliberate differences
 
-These all fail closed: the OxCaml side refuses input it does not
-understand, and never gives it a different meaning.
+These fail closed: the OxCaml side refuses input it does not support. It
+never gives such input a different meaning.
 
-- **YAML subset.** Anchors and aliases, tags, block scalars (`|`, `>`) and
-  multi-document streams are load errors. The Rust side accepts them. No
-  shipped policy uses them.
-- **JSON Schema subset.** `args_schema` supports the validation keywords
-  that tool schemas use: types, enums, bounds, string and array and object
-  constraints, combinators, conditionals, and local `$ref`. A schema with
-  any of the following is refused at bind time instead of being half-checked:
+- **YAML subset.** These are load errors:
+  - anchors and aliases;
+  - tags;
+  - block scalars (`|`, `>`);
+  - multi-document streams.
+- **JSON Schema subset** for `args_schema`. A schema using any of these is
+  refused when the tool is bound:
   - `unevaluated*`;
   - `dependentSchemas`;
   - `min/maxContains`;
   - dynamic references;
   - remote references.
 
-  `pattern` uses the `re` library's Perl syntax. Lookaround and backreferences
-  are refused.
-- **Case-insensitive memory search** folds ASCII, Latin-1, Latin
-  Extended-A, Greek and Cyrillic. Rust folds all of Unicode.
+  `pattern` uses the `re` library's Perl syntax; lookaround is refused.
+- **Timestamps** in DID envelopes and receipts accept a strict RFC 3339
+  subset. Chrono's relaxed forms and leap second 60 are refused.
+- **Cypher DDL** parses only `CREATE/DROP CONSTRAINT`.
 
-## Not ported
+Other differences, listed in each directory's tests and commit history:
+- **Case-insensitive memory search** folds Latin, Greek and Cyrillic,
+  where Rust folds all of Unicode.
+- **No async API.** There is none in OCaml; the sync functions give the
+  same decisions as Rust's default async methods.
+- **No tracing logs.** Only audit sink events are emitted.
+- **Capabilities can be copied.** They are not linear values here.
+- **Error message wording.** Some serde decode error messages differ in
+  wording, but not in decision.
 
-The Rust workspace stays the reference implementation and the differential
-oracle. These parts of it have no OxCaml counterpart yet:
+## Security caveats
 
-- DID/TypeDID envelopes and their crypto;
-- signed decision receipts and `--audit-log` / `replay`;
-- the `mcp-gate`, `proxy` and `memory-serve` servers;
-- JWT/OIDC, WorkOS and Arcade providers;
-- Marciana cognition, governed sources and persistent stores;
-- codegen and the `policy!` macro;
-- the wasm binding;
-- the CLI's `run` and `generate` subcommands.
+- **Not constant time.** `crypto/` does bignum arithmetic with zarith, so
+  Ed25519 signing, X25519 and Poly1305 have timing side channels that the
+  Rust dalek/RustCrypto crates avoid. Secrets are not zeroized. See
+  `crypto/README.md`.
+- **HTTP over libcurl.** HTTP goes through the system libcurl, with a 30 s
+  timeout and only http/https.
+
+## Not ported: `typesec-wasm`
+
+The wasm build needs `wasm_of_ocaml`. On this machine the OxCaml opam
+repository offers `wasm_of_ocaml-compiler 6.3.2+ox`, but it is not
+installed. Installing it needs:
+- an `opam update`;
+- cmdliner ≥ 2.0 in the shared `5.4.0+ox` switch;
+- binaryen (`wasm-opt`).
+
+The Rust `typesec-wasm` crate remains the wasm binding.
+
+The Rust workspace stays in the repository as the reference implementation,
+which the differential harnesses compare against.

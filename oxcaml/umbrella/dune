@@ -1,0 +1,6 @@
+; The `typesec` umbrella crate (crates/typesec) with its default features:
+; the core, plus agent, rbac and odrl. The Rust `macros` feature is the ppx
+; library typesec_ppx, added with (preprocess (pps typesec_ppx)).
+(library
+ (name typesec_umbrella)
+ (libraries typesec typesec_agent))
