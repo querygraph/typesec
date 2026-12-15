@@ -93,10 +93,7 @@ impl<S: MemoryStore> MemoryToolRouter<S> {
         call: &ToolCallRequest,
         ctx: &RequestContext,
     ) -> Result<Value, MemoryError> {
-        let space = MemorySpace::new(
-            owner_of(arg_str(call, "space")?),
-            space_name_of(arg_str(call, "space")?),
-        );
+        let space = parse_space(arg_str(call, "space")?)?;
         match call.tool_name.as_str() {
             TOOL_REMEMBER => self.remember(subject, &space, call),
             TOOL_RECALL => self.recall(subject, &space, call, ctx),
@@ -227,16 +224,27 @@ fn parse_kind(name: &str) -> MemoryKind {
 // A `space` argument is the full resource id `memory/<owner>/<space>`. Split it
 // back into owner/name to rebuild the MemorySpace (whose resource id must then
 // equal the argument the call was guarded against).
-fn owner_of(space_arg: &str) -> String {
-    let rest = space_arg.strip_prefix("memory/").unwrap_or(space_arg);
-    rest.rsplit_once('/')
-        .map_or_else(|| rest.to_string(), |(owner, _)| owner.to_string())
-}
-
-fn space_name_of(space_arg: &str) -> String {
-    space_arg
-        .rsplit_once('/')
-        .map_or_else(|| space_arg.to_string(), |(_, name)| name.to_string())
+/// Parse a `space` argument, which must be exactly the resource id the guard
+/// authorized: `memory/<owner>/<name>`. Anything else is refused rather than
+/// guessed at, so the router never acts on a different resource than the one
+/// checked (`user:alice` used to become `memory/user:alice/user:alice`).
+fn parse_space(space_arg: &str) -> Result<MemorySpace, MemoryError> {
+    let malformed = || {
+        MemoryError::Store(crate::store::StoreError::Backend(format!(
+            "memory space must be 'memory/<owner>/<name>', got '{space_arg}'"
+        )))
+    };
+    let rest = space_arg.strip_prefix("memory/").ok_or_else(malformed)?;
+    let (owner, name) = rest.rsplit_once('/').ok_or_else(malformed)?;
+    let bad_segment = |segment: &str| segment.is_empty() || segment == "." || segment == "..";
+    if owner.split('/').any(bad_segment) || bad_segment(name) {
+        return Err(malformed());
+    }
+    let space = MemorySpace::new(owner, name);
+    if resource_id(&space) != space_arg {
+        return Err(malformed());
+    }
+    Ok(space)
 }
 
 fn resource_id(space: &MemorySpace) -> String {

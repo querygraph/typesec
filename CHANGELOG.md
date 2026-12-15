@@ -17,6 +17,10 @@ by release version, then by the date the logical change landed.
   `lean` CI job that checks the proofs and that the goldens are current.
 - Document the theorem map, trust boundary, and proof-surfaced findings in
   `docs/formal-verification.md`.
+- **Fix (Marciana):** `MemoryToolRouter` accepts a `space` argument only
+  in the exact form `memory/<owner>/<name>` (no empty, `.` or `..`
+  segments). It no longer rewrites other shapes into a different resource
+  id than the one the guard checked.
 - **Fix (Marciana):** `MemoryId::next` mints `mem-<time><counter><random>`
   ids (40 hex digits) instead of a per-process `mem-<n>` counter, which
   restarted processes reused against persistent stores.

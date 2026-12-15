@@ -224,3 +224,34 @@ fn model_chosen_clearance_cannot_exceed_the_deployment_maximum() {
         .unwrap();
     assert_eq!(result["hits"].as_array().unwrap().len(), 1);
 }
+
+/// Regression: a `space` argument that is not `memory/<owner>/<name>` was
+/// rewritten into some other resource id instead of being refused.
+#[test]
+fn malformed_space_arguments_are_refused() {
+    let router = router();
+    let ctx = RequestContext::default();
+    for space in [
+        "user:alice",
+        "user:alice/profile",
+        "memory/profile",
+        "memory//profile",
+        "memory/user:alice/",
+        "memory/../profile",
+        "memory/user:alice/..",
+    ] {
+        let result = router.handle(
+            "agent:keeper",
+            &call(TOOL_RECALL, json!({ "space": space })),
+            &ctx,
+        );
+        assert!(result.is_err(), "{space} was accepted: {result:?}");
+    }
+    router
+        .handle(
+            "agent:keeper",
+            &call(TOOL_RECALL, json!({ "space": "memory/user:alice/profile" })),
+            &ctx,
+        )
+        .expect("well-formed space");
+}

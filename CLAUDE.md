@@ -378,7 +378,8 @@ Findings from that review (each fix gets its own commit; struck = fixed):
   — fixed;
   ~~`consolidate` drops quarantine, purposes and retention; re-invalidation
   rewrites `invalid_at`; `forget` swallows store errors~~ — fixed;
-  ~~process-local `mem-<n>` ids~~ — fixed.
+  ~~process-local `mem-<n>` ids~~ — fixed. ~~Router `space` argument
+  rewritten into another resource id~~ — fixed.
 - **[S/medium]** JWT unknown-`kid` forces an unthrottled JWKS refetch;
   WorkOS subject interpolated into the URL path unencoded; conversation
   consent mints with default options (purpose dropped, scopes unchecked);
