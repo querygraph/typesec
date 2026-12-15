@@ -69,6 +69,16 @@ by release version, then by the date the logical change landed.
       `Typesec.Perm`.
 
     It also ports the company-graph Cypher DDL helpers.
+- Port `typesec-memory` (Marciana) to OxCaml (`oxcaml/memory/`). The port
+  covers labels, spaces, records, the vault, the in-memory and typed-graph
+  stores, the index, governed sources, the whole cognition pipeline,
+  extraction, conformance and the router.
+  - Tests: all 137 Rust tests and the compile-fail guards are ported, and
+    proposal, digest and record JSON are byte-identical to the Rust crate.
+  - `MemoryGate` now runs on this library, and the Python differential is
+    unchanged.
+  - Two fail-closed fixes came out of the port: an overflow check on
+    lineage/budget arithmetic, and the redacted proposal `Debug` text.
 - **Security (breaking): `Secret` is now strictly stronger than
   `Sensitive`.**
   - New permission `CanReadSecret` (`read_secret`). It implies

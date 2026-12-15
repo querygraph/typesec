@@ -1,0 +1,74 @@
+; Compile-fail guards for the memory facade (the Rust tests/ui trybuild
+; cases): each file must be rejected by the type checker (ocamlc exits 2)
+; when compiled against the library's PUBLIC interface only.
+
+(rule
+ (alias runtest)
+ (deps
+  (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi)
+  (glob_files %{project_root}/memory/.typesec_memory.objs/public_cmi/*.cmi))
+ (action
+  (with-accepted-exit-codes 2
+   (with-outputs-to %{null}
+    (run %{ocamlc} -i -I %{project_root}/lib/.typesec.objs/byte -I %{project_root}/memory/.typesec_memory.objs/public_cmi %{dep:cannot_read_record_content.ml})))))
+
+(rule
+ (alias runtest)
+ (deps
+  (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi)
+  (glob_files %{project_root}/memory/.typesec_memory.objs/public_cmi/*.cmi))
+ (action
+  (with-accepted-exit-codes 2
+   (with-outputs-to %{null}
+    (run %{ocamlc} -i -I %{project_root}/lib/.typesec.objs/byte -I %{project_root}/memory/.typesec_memory.objs/public_cmi %{dep:cannot_mix_recall_clearances.ml})))))
+
+(rule
+ (alias runtest)
+ (deps
+  (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi)
+  (glob_files %{project_root}/memory/.typesec_memory.objs/public_cmi/*.cmi))
+ (action
+  (with-accepted-exit-codes 2
+   (with-outputs-to %{null}
+    (run %{ocamlc} -i -I %{project_root}/lib/.typesec.objs/byte -I %{project_root}/memory/.typesec_memory.objs/public_cmi %{dep:cannot_set_governed_source_scope.ml})))))
+
+(rule
+ (alias runtest)
+ (deps
+  (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi)
+  (glob_files %{project_root}/memory/.typesec_memory.objs/public_cmi/*.cmi))
+ (action
+  (with-accepted-exit-codes 2
+   (with-outputs-to %{null}
+    (run %{ocamlc} -i -I %{project_root}/lib/.typesec.objs/byte -I %{project_root}/memory/.typesec_memory.objs/public_cmi %{dep:cannot_forge_recall.ml})))))
+
+(rule
+ (alias runtest)
+ (deps
+  (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi)
+  (glob_files %{project_root}/memory/.typesec_memory.objs/public_cmi/*.cmi))
+ (action
+  (with-accepted-exit-codes 2
+   (with-outputs-to %{null}
+    (run %{ocamlc} -i -I %{project_root}/lib/.typesec.objs/byte -I %{project_root}/memory/.typesec_memory.objs/public_cmi %{dep:cannot_reach_private_modules.ml})))))
+
+(rule
+ (alias runtest)
+ (deps
+  (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi)
+  (glob_files %{project_root}/memory/.typesec_memory.objs/public_cmi/*.cmi))
+ (action
+  (with-accepted-exit-codes 2
+   (with-outputs-to %{null}
+    (run %{ocamlc} -i -I %{project_root}/lib/.typesec.objs/byte -I %{project_root}/memory/.typesec_memory.objs/public_cmi %{dep:cannot_mint_clearance.ml})))))
+
+; The control: the legitimate counterparts type-check.
+(rule
+ (alias runtest)
+ (deps
+  (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi)
+  (glob_files %{project_root}/memory/.typesec_memory.objs/public_cmi/*.cmi))
+ (action
+  (with-accepted-exit-codes 0
+   (with-outputs-to %{null}
+    (run %{ocamlc} -i -I %{project_root}/lib/.typesec.objs/byte -I %{project_root}/memory/.typesec_memory.objs/public_cmi %{dep:control_allowed.ml})))))

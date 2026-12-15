@@ -38,7 +38,9 @@ let decision ~subject ~action ~resource (allowed, reason) =
 
 (* ---- handle tables ----------------------------------------------------- *)
 
-type gate = Plain of Policy.engine | Tools of Tool_guard.t | Memory_gate of Memory.router
+module Mem = Typesec_memory
+
+type gate = Plain of Policy.engine | Tools of Tool_guard.t | Memory_gate of Mem.Vault.plain Mem.Router.t
 
 let gates : (int, gate) Hashtbl.t = Hashtbl.create 16
 let next_handle = ref 1
@@ -122,20 +124,31 @@ let tool_ops op req (guard : Tool_guard.t) =
 
 (* ---- MemoryGate -------------------------------------------------------- *)
 
+(* `memorygate.rs`: every call is a normalized memory tool call through the
+   router, which mints the capability through the policy engine. *)
 let memory_result = function
   | Ok v -> v
-  | Error e -> if Memory.is_permission_error e then permission_error (Memory.error_to_string e) else value_error (Memory.error_to_string e)
+  | Error e -> if Mem.Error.is_permission_error e then permission_error (Mem.Error.to_string e) else value_error (Mem.Error.to_string e)
 
-let memory_ops op req (r : Memory.router) =
-  let subject = str req "subject" and space = str req "space" in
+let memory_call r ~subject tool args purpose =
+  let ctx = { Policy.purpose; custom = [] } in
+  memory_result (Mem.Router.handle r ~subject (Tool_guard.{ call_id = None; tool_name = tool; arguments = Json.obj args }) ctx)
+
+let memory_ops op req r =
+  let subject = str req "subject" and space = ("space", Json.String (str req "space")) in
+  let optional k = match opt_str req k with Some v -> [ (k, Json.String v) ] | None -> [] in
   match op with
-  | "mem_remember" -> Json.String (memory_result (Memory.handle_remember r ~subject ~space ~text:(str req "text") ~kind:(opt_str req "kind")))
+  | "mem_remember" ->
+      let text = str req "text" in
+      let result = memory_call r ~subject Mem.Router.tool_remember ((space :: [ ("text", Json.String text) ]) @ optional "kind") None in
+      Json.String (Option.value (Json.get_string "id" result) ~default:"")
   | "mem_recall" ->
-      let res = Memory.handle_recall r ~subject ~space ~query:(opt_str req "query") ~clearance:(opt_str req "clearance") ~purpose:(opt_str req "purpose") in
-      Json.String (Json.to_string (Memory.recall_json (memory_result res)))
+      let result = memory_call r ~subject Mem.Router.tool_recall ((space :: optional "query") @ optional "clearance") (opt_str req "purpose") in
+      Json.String (Json.to_string result)
   | "mem_forget" ->
       let ids = match field req "ids" with Json.Array xs -> List.filter_map Json.as_string xs | _ -> [] in
-      Json.Array (List.map Json.string (memory_result (Memory.handle_forget r ~subject ~space ~ids)))
+      let result = memory_call r ~subject Mem.Router.tool_forget [ space; ("ids", Json.Array (List.map Json.string ids)) ] None in
+      Json.Array (match Json.get "forgotten" result with Some (Json.Array xs) -> List.filter (function Json.String _ -> true | _ -> false) xs | _ -> [])
   | _ -> value_error ("unknown op " ^ op)
 
 (* ---- dispatch ---------------------------------------------------------- *)
@@ -163,7 +176,9 @@ let dispatch op req : Json.t =
       register (Tools guard)
   | "tool_check" | "tool_guard" | "tool_filter" -> (
       match lookup req with Tools g -> tool_ops op req g | _ -> value_error "not a ToolGate")
-  | "mem_new" -> register (Memory_gate (Memory.router ~max_clearance:Memory.Secret (engine_of req)))
+  | "mem_new" ->
+      let vault = Mem.Vault.create (fst (Mem.Store.in_memory ())) in
+      register (Memory_gate (Mem.Router.create ~max_clearance:Mem.Label.Secret vault (engine_of req)))
   | "mem_remember" | "mem_recall" | "mem_forget" -> (
       match lookup req with Memory_gate r -> memory_ops op req r | _ -> value_error "not a MemoryGate")
   | "free" -> Hashtbl.remove gates (int_field req "handle"); Json.Null

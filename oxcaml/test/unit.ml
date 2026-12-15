@@ -122,21 +122,7 @@ let tool_paths () =
   check "path backslash" (not (ok "a\\b"));
   check "path control" (not (ok "a\001b"))
 
-let memory () =
-  let yaml = "roles:\n  - name: k\n    permissions: [read, write, delete]\n    resources: [\"memory/**\"]\nassignments:\n  - subject: a\n    roles: [k]\n" in
-  let engine = Rbac.engine (Result.get_ok (Rbac.of_yaml yaml)) in
-  let r = Memory.router ~max_clearance:Memory.Secret engine in
-  let space = "memory/u/p" in
-  let id = Result.get_ok (Memory.handle_remember r ~subject:"a" ~space ~text:"Likes TEA" ~kind:None) in
-  check "memory id shape" (String.length id = 44 && Utf8.starts_with ~prefix:"mem-" id);
-  let hits, red = Result.get_ok (Memory.handle_recall r ~subject:"a" ~space ~query:(Some "tea") ~clearance:None ~purpose:None) in
-  check "memory recall hit" (List.length hits = 1 && red = []);
-  let hits, red = Result.get_ok (Memory.handle_recall r ~subject:"a" ~space ~query:None ~clearance:(Some "public") ~purpose:None) in
-  check "memory redacted listing" (hits = [] && List.length red = 1);
-  let hits, red = Result.get_ok (Memory.handle_recall r ~subject:"a" ~space ~query:(Some "tea") ~clearance:(Some "public") ~purpose:None) in
-  check "memory suppressed content query" (hits = [] && red = []);
-  check "memory denied" (Result.is_error (Memory.handle_remember r ~subject:"b" ~space ~text:"x" ~kind:None));
-  check "memory forget" (Memory.handle_forget r ~subject:"a" ~space ~ids:[ id; id ] = Ok [ id ])
+(* The MemoryGate router checks moved to oxcaml/memory/test (typesec_memory). *)
 
 let () =
   lattice_golden ();
@@ -146,5 +132,4 @@ let () =
   rfc3339 ();
   capability ();
   tool_paths ();
-  memory ();
   if !failures > 0 then (Printf.printf "%d failures\n" !failures; exit 1) else print_endline "all unit tests passed"

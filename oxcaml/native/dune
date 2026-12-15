@@ -4,4 +4,4 @@
  (name typesec_native)
  (modes (native shared_object))
  (foreign_stubs (language c) (names capi))
- (libraries typesec threads.posix))
+ (libraries typesec typesec_memory threads.posix))

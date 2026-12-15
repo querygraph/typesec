@@ -1,0 +1,8 @@
+; White-box port of typesec-memory src/vault/tests.rs: the library sources
+; are compiled into the test so private items are reachable (`use super::*`).
+(copy_files# (files ../../*.ml)) ; includes the generated corpus module
+(copy_files# (files ../support/*.ml))
+
+(test
+ (name main)
+ (libraries typesec unix))

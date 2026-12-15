@@ -1,0 +1,10 @@
+; White-box tests for governed cognition (the Rust in-crate
+; src/cognition/tests.rs + tests/*.rs and src/extract/tests/*.rs): the
+; library sources are compiled straight into the test so private items are
+; reachable, as `use super::*` reaches them in Rust.
+(copy_files# (files ../../*.ml)) ; includes the generated corpus module
+(copy_files# (files ../support/*.ml))
+
+(test
+ (name main)
+ (libraries typesec unix))

@@ -1,0 +1,10 @@
+; Black-box tests (the Rust crate's tests/*.rs): they link typesec_memory
+; and see only its public facade, so they also prove the API is complete.
+(copy_files# (files ../support/*.ml))
+
+; SHA-256 for the tests' own `digest(..)` fixture helper (sha2 in Rust).
+(copy_files# (files ../../sha256.ml))
+
+(test
+ (name main)
+ (libraries typesec typesec_memory unix))
