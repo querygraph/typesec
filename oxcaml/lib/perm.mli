@@ -22,6 +22,19 @@ type 'p t
 
 val name : 'p t -> string
 
+val equal : 'a t -> 'b t -> ('a, 'b) Type.eq option
+(** Runtime type equality of two witnesses. Sound because each permission type
+    has exactly one witness; used to downcast type-erased capabilities (the
+    Rust [Any::downcast_ref] in [ToolRegistry]). *)
+
+type packed = Pack : 'p t -> packed
+
+val all : packed list
+(** Every permission, in the Rust declaration order. *)
+
+val names : string list
+val of_name : string -> packed option
+
 val read : read t
 val write : write t
 val delete : delete t

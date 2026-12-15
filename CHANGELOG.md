@@ -43,6 +43,21 @@ by release version, then by the date the logical change landed.
   and ships one `py3-none-<platform>` wheel. Build instructions in the
   READMEs, examples and tests now use dune or pip instead of maturin. The
   PyO3 crate stays in the workspace as the reference oracle.
+- Complete the OxCaml port of `typesec-core` and `typesec-agent`. New in
+  OxCaml:
+  - core: revocation epochs and lists, mint options, the full `reveals`
+    table with `join`/`zip`, fallback engines, the combinator builder, the
+    lattice engine and agent typestate;
+  - agent: `oxcaml/agent/` with SecureAgent, ProtectedTool and its registry,
+    conversation typestate and interop helpers;
+  - `oxcaml/http/`: a libcurl client with the `HttpClient` contract and
+    reqwest's error texts.
+
+  Tests: every trybuild compile-fail case becomes a dune rule that requires
+  the expected type error, and the crates' tests are ported (158 OCaml
+  tests). A Rust/OCaml probe agrees on all 51 observable strings. A fix
+  that came out of the port: `reveal`/`declassify` now refuse expired
+  capabilities first, as Rust does.
 - **Security (breaking): `Secret` is now strictly stronger than
   `Sensitive`.**
   - New permission `CanReadSecret` (`read_secret`). It implies

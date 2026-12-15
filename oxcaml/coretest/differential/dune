@@ -1,0 +1,6 @@
+; Differential probe: prints the observable strings (error texts, Display and
+; Debug renderings, decisions) that rust_probe/src/main.rs prints from the
+; Rust crates. run.sh builds both and diffs them.
+(executable
+ (name probe)
+ (libraries typesec typesec_agent))

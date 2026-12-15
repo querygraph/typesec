@@ -1,0 +1,4 @@
+; Shared test harness and fixture engines for coretest/ and agent/test/.
+(library
+ (name test_harness)
+ (libraries typesec unix))

@@ -18,7 +18,7 @@ docs/book/dist/* (*)-chapters
 proofs/lean/.lake/
 
 # OxCaml build output and the packaged native library
-oxcaml/_build/
+oxcaml/_build*/
 crates/typesec-python/python/typesec/typesec_native.so
 crates/typesec-python/build/
 crates/typesec-python/python/*.egg-info/

@@ -1,0 +1,84 @@
+; Compile-fail guards for the agent port (typesec-agent has no trybuild
+; cases of its own; these are the typestate and capability boundaries its
+; tests document). Each case must fail to type-check with the expected text;
+; control_agent.ml must type-check.
+
+(rule
+ (alias runtest)
+ (deps
+  (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi)
+  (glob_files %{project_root}/agent/.typesec_agent.objs/byte/*.cmi))
+ (action
+  (run sh %{dep:../../../coretest/negative/expect_type_error.sh} "Type Typesec.Typestate.unauthenticated = [ `Unauthenticated ]" %{ocamlc} %{dep:unauthenticated_cannot_request.ml}
+   -I %{project_root}/lib/.typesec.objs/byte -I %{project_root}/agent/.typesec_agent.objs/byte
+   -open Typesec -open Typesec_agent)))
+
+(rule
+ (alias runtest)
+ (deps
+  (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi)
+  (glob_files %{project_root}/agent/.typesec_agent.objs/byte/*.cmi))
+ (action
+  (run sh %{dep:../../../coretest/negative/expect_type_error.sh} "Type report is not compatible with type Typesec.Resource.generic" %{ocamlc} %{dep:execute_needs_matching_capability.ml}
+   -I %{project_root}/lib/.typesec.objs/byte -I %{project_root}/agent/.typesec_agent.objs/byte
+   -open Typesec -open Typesec_agent)))
+
+(rule
+ (alias runtest)
+ (deps
+  (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi)
+  (glob_files %{project_root}/agent/.typesec_agent.objs/byte/*.cmi))
+ (action
+  (run sh %{dep:../../../coretest/negative/expect_type_error.sh} "Type Typesec.Perm.read is not compatible with type" %{ocamlc} %{dep:tool_needs_its_permission.ml}
+   -I %{project_root}/lib/.typesec.objs/byte -I %{project_root}/agent/.typesec_agent.objs/byte
+   -open Typesec -open Typesec_agent)))
+
+(rule
+ (alias runtest)
+ (deps
+  (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi)
+  (glob_files %{project_root}/agent/.typesec_agent.objs/byte/*.cmi))
+ (action
+  (run sh %{dep:../../../coretest/negative/expect_type_error.sh} "Type Typesec_agent.Conversation.proposed = [ `Proposed ]" %{ocamlc} %{dep:proposed_has_no_consent.ml}
+   -I %{project_root}/lib/.typesec.objs/byte -I %{project_root}/agent/.typesec_agent.objs/byte
+   -open Typesec -open Typesec_agent)))
+
+(rule
+ (alias runtest)
+ (deps
+  (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi)
+  (glob_files %{project_root}/agent/.typesec_agent.objs/byte/*.cmi))
+ (action
+  (run sh %{dep:../../../coretest/negative/expect_type_error.sh} "Typesec_agent.Conversation.awaiting_consent = [ `Awaiting_consent ]" %{ocamlc} %{dep:awaiting_has_no_consent.ml}
+   -I %{project_root}/lib/.typesec.objs/byte -I %{project_root}/agent/.typesec_agent.objs/byte
+   -open Typesec -open Typesec_agent)))
+
+(rule
+ (alias runtest)
+ (deps
+  (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi)
+  (glob_files %{project_root}/agent/.typesec_agent.objs/byte/*.cmi))
+ (action
+  (run sh %{dep:../../../coretest/negative/expect_type_error.sh} "should be an instance of type" %{ocamlc} %{dep:cannot_create_new_conversation_state.ml}
+   -I %{project_root}/lib/.typesec.objs/byte -I %{project_root}/agent/.typesec_agent.objs/byte
+   -open Typesec -open Typesec_agent)))
+
+(rule
+ (alias runtest)
+ (deps
+  (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi)
+  (glob_files %{project_root}/agent/.typesec_agent.objs/byte/*.cmi))
+ (action
+  (run sh %{dep:../../../coretest/negative/expect_type_error.sh} "Unbound record field" %{ocamlc} %{dep:cannot_forge_consent.ml}
+   -I %{project_root}/lib/.typesec.objs/byte -I %{project_root}/agent/.typesec_agent.objs/byte
+   -open Typesec -open Typesec_agent)))
+
+(rule
+ (alias runtest)
+ (deps
+  (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi)
+  (glob_files %{project_root}/agent/.typesec_agent.objs/byte/*.cmi))
+ (action
+  (with-stdout-to %{null}
+   (run %{ocamlc} -i -I %{project_root}/lib/.typesec.objs/byte -I %{project_root}/agent/.typesec_agent.objs/byte
+   -open Typesec -open Typesec_agent %{dep:control_agent.ml}))))

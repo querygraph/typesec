@@ -1,0 +1,5 @@
+; Tests of the typesec-agent port: crates/typesec-agent/src/**/tests*.rs and
+; crates/typesec-agent/tests/*.rs. Compile-fail guards live in negative/.
+(test
+ (name agent_tests)
+ (libraries typesec typesec_agent test_harness unix))

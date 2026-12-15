@@ -1,0 +1,74 @@
+; Compile-fail guards for the core port: one per Rust trybuild case in
+; crates/typesec-core/tests/ui (the first six) plus the extra boundaries the
+; OCaml encoding adds. Each case must be rejected by the type checker with
+; the expected error text; control_core.ml must type-check.
+
+(rule
+ (alias runtest)
+ (deps (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi))
+ (action
+  (run sh %{dep:expect_type_error.sh} "Type Typesec.Perm.read is not compatible with type evil" %{ocamlc} %{dep:cannot_impl_permission.ml}
+   -I %{project_root}/lib/.typesec.objs/byte -open Typesec)))
+
+(rule
+ (alias runtest)
+ (deps (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi))
+ (action
+  (run sh %{dep:expect_type_error.sh} "Unbound record field" %{ocamlc} %{dep:cannot_construct_capability.ml}
+   -I %{project_root}/lib/.typesec.objs/byte -open Typesec)))
+
+(rule
+ (alias runtest)
+ (deps (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi))
+ (action
+  (run sh %{dep:expect_type_error.sh} "should be an instance of type" %{ocamlc} %{dep:cannot_create_new_agentstate.ml}
+   -I %{project_root}/lib/.typesec.objs/byte -open Typesec)))
+
+(rule
+ (alias runtest)
+ (deps (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi))
+ (action
+  (run sh %{dep:expect_type_error.sh} "Type Typesec.Perm.write is not compatible with type Typesec.Perm.read" %{ocamlc} %{dep:coerce_requires_implies.ml}
+   -I %{project_root}/lib/.typesec.objs/byte -open Typesec)))
+
+(rule
+ (alias runtest)
+ (deps (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi))
+ (action
+  (run sh %{dep:expect_type_error.sh} "Typesec.Secure_value.secret is not compatible with type" %{ocamlc} %{dep:secret_needs_read_secret.ml}
+   -I %{project_root}/lib/.typesec.objs/byte -open Typesec)))
+
+(rule
+ (alias runtest)
+ (deps (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi))
+ (action
+  (run sh %{dep:expect_type_error.sh} "Typesec.Secure_value.secret is not compatible with type" %{ocamlc} %{dep:secret_needs_two_capabilities_to_declassify.ml}
+   -I %{project_root}/lib/.typesec.objs/byte -open Typesec)))
+
+(rule
+ (alias runtest)
+ (deps (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi))
+ (action
+  (run sh %{dep:expect_type_error.sh} "Type Typesec.Typestate.unauthenticated = [ `Unauthenticated ]" %{ocamlc} %{dep:unauthenticated_has_no_subject.ml}
+   -I %{project_root}/lib/.typesec.objs/byte -open Typesec)))
+
+(rule
+ (alias runtest)
+ (deps (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi))
+ (action
+  (run sh %{dep:expect_type_error.sh} "Type Typesec.Secure_value.sensitive is not compatible with type" %{ocamlc} %{dep:cannot_retype_reveals.ml}
+   -I %{project_root}/lib/.typesec.objs/byte -open Typesec)))
+
+(rule
+ (alias runtest)
+ (deps (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi))
+ (action
+  (run sh %{dep:expect_type_error.sh} "Type Typesec.Secure_value.secret is not compatible with type" %{ocamlc} %{dep:join_cannot_lower.ml}
+   -I %{project_root}/lib/.typesec.objs/byte -open Typesec)))
+
+(rule
+ (alias runtest)
+ (deps (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi))
+ (action
+  (with-stdout-to %{null}
+   (run %{ocamlc} -i -I %{project_root}/lib/.typesec.objs/byte -open Typesec %{dep:control_core.ml}))))

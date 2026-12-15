@@ -1,0 +1,6 @@
+; Tests of the core port (crates/typesec-core/src/**/tests.rs and
+; crates/typesec-core/tests/lean_conformance.rs), one module per Rust test
+; module. Compile-fail guards live in negative/.
+(test
+ (name core_tests)
+ (libraries typesec test_harness unix))

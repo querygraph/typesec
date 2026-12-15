@@ -1,0 +1,7 @@
+(library
+ (name typesec_http)
+ (libraries typesec threads.posix)
+ (foreign_stubs
+  (language c)
+  (names curl_stubs))
+ (c_library_flags (-lcurl)))

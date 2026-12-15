@@ -1,0 +1,6 @@
+; typesec-agent, ported to OxCaml: the SecureAgent typestate, capability-bound
+; tools and their registry, the conversation consent typestate, and the
+; interop items not already in lib/tool_guard.ml and lib/dialects.ml.
+(library
+ (name typesec_agent)
+ (libraries typesec))

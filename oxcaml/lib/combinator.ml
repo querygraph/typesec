@@ -50,3 +50,22 @@ let compose (strategy : strategy) (engines : Policy.engine list) : Policy.engine
       (fun ~subject ~action ~resource ctx ->
         combine strategy (Seq.map (fun e -> Policy.check e ~subject ~action ~resource ctx) (List.to_seq engines)));
   }
+
+(* `CombineStrategy`'s Debug names and its default. *)
+let strategy_name = function
+  | Allow_if_all -> "AllowIfAll"
+  | Allow_if_any -> "AllowIfAny"
+  | Deny_overrides -> "DenyOverrides"
+  | Priority_order -> "PriorityOrder"
+
+let default_strategy = Priority_order
+
+(* `PolicyEngineBuilder`: engines are evaluated in the order they are added;
+   the strategy defaults to PriorityOrder. Pipeline style:
+   [builder () |> add_engine a |> add_engine b |> with_strategy s |> build]. *)
+type builder = { engines_rev : Policy.engine list; strategy : strategy }
+
+let builder () = { engines_rev = []; strategy = default_strategy }
+let add_engine e b = { b with engines_rev = e :: b.engines_rev }
+let with_strategy strategy b = { b with strategy }
+let build b = compose b.strategy (List.rev b.engines_rev)
