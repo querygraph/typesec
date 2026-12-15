@@ -25,7 +25,7 @@ let rust_token =
 let () =
   let issuer = issuer () in
   let token = Typesec_memory_receipts.issue_receipt tomb issuer ~subject:"agent:keeper" space ~ttl_seconds:300 in
-  let now = R.Time.add (Option.get (R.Time.of_unix ~sec:at.sec ~nsec:at.nsec)) (R.Time.seconds 10) in
+  let now = R.Time.add (Option.get (R.Time.of_unix ~sec:(Int64.to_int at.sec) ~nsec:at.nsec)) (R.Time.seconds 10) in
   (match R.Verifier.verify (R.Verifier.create (R.Issuer.verifying_key issuer)) token ~now with
   | Error e -> check ("fresh deletion receipt verifies: " ^ R.Receipt_error.to_string e) false
   | Ok v ->
@@ -39,7 +39,7 @@ let () =
        (R.Verifier.verify
           (R.Verifier.create (R.Issuer.verifying_key issuer))
           token
-          ~now:(R.Time.add (Option.get (R.Time.of_unix ~sec:at.sec ~nsec:0)) (R.Time.seconds 300))));
+          ~now:(R.Time.add (Option.get (R.Time.of_unix ~sec:(Int64.to_int at.sec) ~nsec:0)) (R.Time.seconds 300))));
   check "decoded claims match Rust's JSON"
     (R.Decision.to_json (Typesec_memory_receipts.decision (M.Receipt.decision_of_tombstone tomb ~subject:"agent:keeper" space ~ttl_seconds:300))
     = {|{"subject":"agent:keeper","action":"forget","resource":"memory/user:alice/profile","tool_name":"memory.forget","call_id":"mem-1,mem-2","issued_at":"2026-07-04T12:00:00Z","expires_at":"2026-07-04T12:05:00Z"}|});

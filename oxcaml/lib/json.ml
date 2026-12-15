@@ -67,43 +67,9 @@ let escape_into b s =
     s;
   Buffer.add_char b '"'
 
-(* Shortest decimal digits that round-trip, and the decimal exponent of the
-   first digit: f = 0.D * 10^kk. *)
-let shortest_digits (f : float) : string * int =
-  let rec find p =
-    let s = Printf.sprintf "%.*e" p f in
-    if p >= 16 || float_of_string s = f then s else find (p + 1)
-  in
-  let s = find 0 in
-  let epos = String.index s 'e' in
-  let mant = String.sub s 0 epos in
-  let exp = int_of_string (String.sub s (epos + 1) (String.length s - epos - 1)) in
-  let digits = String.concat "" (String.split_on_char '.' mant) in
-  let len = ref (String.length digits) in
-  while !len > 1 && digits.[!len - 1] = '0' do decr len done;
-  (String.sub digits 0 !len, exp + 1)
-
-let format_float (f : float) : string =
-  if f = 0.0 then (if 1.0 /. f < 0.0 then "-0.0" else "0.0")
-  else begin
-    let neg = f < 0.0 in
-    let digits, kk = shortest_digits (Float.abs f) in
-    let len = String.length digits in
-    let k = kk - len in
-    let body =
-      if k >= 0 && kk <= 16 then digits ^ String.make k '0' ^ ".0"
-      else if kk > 0 && kk <= 16 then
-        String.sub digits 0 kk ^ "." ^ String.sub digits kk (len - kk)
-      else if kk > -5 && kk <= 0 then "0." ^ String.make (-kk) '0' ^ digits
-      else begin
-        let e = kk - 1 in
-        let exp = (if e < 0 then "e-" else "e+") ^ string_of_int (abs e) in
-        if len = 1 then digits ^ exp
-        else String.sub digits 0 1 ^ "." ^ String.sub digits 1 (len - 1) ^ exp
-      end
-    in
-    if neg then "-" ^ body else body
-  end
+(* serde_json's float printing (ryu's shortest form); see Serde_float. *)
+let shortest_digits = Serde_float.shortest_digits
+let format_float = Serde_float.format
 
 let number_to_string = function Int s -> s | Float f -> format_float f
 

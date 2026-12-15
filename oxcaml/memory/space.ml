@@ -28,10 +28,10 @@ let random64 () =
    strictly ordered within a process, separated across processes. *)
 let next_id () : id =
   let micros = Time.micros (Time.now ()) in
-  let n = Atomic.fetch_and_add counter 1 land 0xFFFFFFFF in
+  let n = Int32.of_int (Atomic.fetch_and_add counter 1) in
   let r = random64 () in
   let hex = String.concat "" (List.init 8 (fun i -> Printf.sprintf "%02x" (Char.code r.[i]))) in
-  Printf.sprintf "mem-%016x%08x%s" micros n hex
+  Printf.sprintf "mem-%016Lx%08lx%s" micros n hex
 
 let id_of_string (s : string) : id = s
 let id_to_string (id : id) : string = id

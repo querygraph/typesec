@@ -1,0 +1,20 @@
+; See portable.ml. Built and run only with TYPESEC_WASM=1, like ../dune.
+(executable
+ (name portable)
+ (modes exe js wasm)
+ (enabled_if (= %{env:TYPESEC_WASM=0} 1))
+ (libraries typesec typesec_memory unix))
+
+(rule
+ (alias runtest)
+ (enabled_if (= %{env:TYPESEC_WASM=0} 1))
+ (deps portable.exe portable.bc.js portable.bc.wasm.js (glob_files portable.bc.wasm.assets/*))
+ (action
+  (progn
+   (with-stdout-to cases.txt (run python3 %{dep:gen_cases.py}))
+   (with-stdin-from cases.txt (with-stdout-to native.out (run ./portable.exe)))
+   (with-stdin-from cases.txt (with-stdout-to js.out (run node ./portable.bc.js)))
+   (with-stdin-from cases.txt (with-stdout-to wasm.out (run node ./portable.bc.wasm.js)))
+   (run diff native.out js.out)
+   (run diff native.out wasm.out)
+   (echo "portable: native, js and wasm agree\n"))))

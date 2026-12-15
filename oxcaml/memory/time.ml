@@ -7,38 +7,47 @@
    nanosecond part is non-zero. Parsing accepts what chrono's `FromStr` for
    `DateTime<FixedOffset>` accepts on the serde path (RFC 3339, `T`/`t`/space
    separator, any fraction length truncated to nanoseconds, `Z` or a numeric
-   offset). *)
+   offset).
 
-type t = { sec : int; nsec : int }
+   Seconds are Int64: this module is also compiled by js_of_ocaml /
+   wasm_of_ocaml (wasm/js), where an int has 32 or 31 bits and cannot hold
+   the current time. Days and civil-calendar fields stay ints. *)
+
+type t = { sec : int64; nsec : int }
 
 let billion = 1_000_000_000
 
-let make ~sec ~nsec =
-  let carry = if nsec >= 0 then nsec / billion else ((nsec + 1) / billion) - 1 in
-  { sec = sec + carry; nsec = nsec - (carry * billion) }
+(* Normalize in Int64: [nsec] plus a nanosecond delta can pass 2^30. *)
+let make64 ~sec ~(nsec : int64) =
+  let b = 1_000_000_000L in
+  let carry = if Int64.compare nsec 0L >= 0 then Int64.div nsec b else Int64.pred (Int64.div (Int64.succ nsec) b) in
+  { sec = Int64.add sec carry; nsec = Int64.to_int (Int64.sub nsec (Int64.mul carry b)) }
 
-let unix_epoch = { sec = 0; nsec = 0 }
+let make ~sec ~nsec = make64 ~sec ~nsec:(Int64.of_int nsec)
+
+let unix_epoch = { sec = 0L; nsec = 0 }
 let of_seconds s = { sec = s; nsec = 0 }
 
 let now () =
   let f = Unix.gettimeofday () in
-  let sec = truncate f in
-  let micros = Float.to_int (Float.round ((f -. Float.of_int sec) *. 1e6)) in
-  make ~sec ~nsec:(micros * 1000)
+  let whole = Float.trunc f in
+  let micros = Float.to_int (Float.round ((f -. whole) *. 1e6)) in
+  make ~sec:(Int64.of_float f) ~nsec:(micros * 1000)
 
 let compare (a : t) (b : t) = Stdlib.compare a b
 let le a b = compare a b <= 0
 let lt a b = compare a b < 0
 let min a b = if le a b then a else b
 let max a b = if le a b then b else a
-let add_nanos t n = make ~sec:t.sec ~nsec:(t.nsec + n)
-let add_seconds t s = { t with sec = t.sec + s }
-let add_minutes t m = add_seconds t (m * 60)
-let add_hours t h = add_seconds t (h * 3600)
-let add_days t d = add_seconds t (d * 86400)
+let add_nanos t n = make64 ~sec:t.sec ~nsec:(Int64.add (Int64.of_int t.nsec) (Int64.of_int n))
+let add_seconds t s = { t with sec = Int64.add t.sec (Int64.of_int s) }
+let add_scaled t n unit = { t with sec = Int64.add t.sec (Int64.mul (Int64.of_int n) unit) }
+let add_minutes t m = add_scaled t m 60L
+let add_hours t h = add_scaled t h 3600L
+let add_days t d = add_scaled t d 86400L
 
 (* Microseconds since the epoch, clamped at zero (`timestamp_micros().max(0)`). *)
-let micros t = Stdlib.max 0 ((t.sec * 1_000_000) + (t.nsec / 1000))
+let micros t = Int64.max 0L (Int64.add (Int64.mul t.sec 1_000_000L) (Int64.of_int (t.nsec / 1000)))
 
 (* ---- civil calendar ---------------------------------------------------- *)
 
@@ -68,15 +77,17 @@ let leap y = (y mod 4 = 0 && y mod 100 <> 0) || y mod 400 = 0
 let days_in_month y m =
   match m with 2 -> if leap y then 29 else 28 | 4 | 6 | 9 | 11 -> 30 | _ -> 31
 
-let floor_div a b = if a >= 0 then a / b else ((a + 1) / b) - 1
 
 (* `Utc.with_ymd_and_hms(..).unwrap()`. *)
-let ymd_hms y mo d h mi s =
-  { sec = (days_from_civil y mo d * 86400) + (h * 3600) + (mi * 60) + s; nsec = 0 }
+let of_civil days secs = Int64.add (Int64.mul (Int64.of_int days) 86400L) (Int64.of_int secs)
+
+let ymd_hms y mo d h mi s = { sec = of_civil (days_from_civil y mo d) ((h * 3600) + (mi * 60) + s); nsec = 0 }
 
 let to_string (t : t) =
-  let days = floor_div t.sec 86400 in
-  let secs = t.sec - (days * 86400) in
+  let days64 = Int64.div t.sec 86400L in
+  let days64 = if Int64.compare (Int64.mul days64 86400L) t.sec > 0 then Int64.pred days64 else days64 in
+  let days = Int64.to_int days64 in
+  let secs = Int64.to_int (Int64.sub t.sec (Int64.mul days64 86400L)) in
   let y, m, d = civil_from_days days in
   let b = Buffer.create 32 in
   if y >= 0 && y <= 9999 then Buffer.add_string b (Printf.sprintf "%04d" y)
@@ -154,7 +165,6 @@ let parse (s : string) : t option =
             if mo < 1 || mo > 12 || d < 1 || d > days_in_month y mo || hh > 23 || mi > 59 || ss > 60 then None
             else
               let days = days_from_civil y mo d in
-              let secs = (days * 86400) + (hh * 3600) + (mi * 60) + Stdlib.min ss 59 - offset in
-              Some { sec = secs; nsec = !nanos }
+              Some { sec = of_civil days ((hh * 3600) + (mi * 60) + Stdlib.min ss 59 - offset); nsec = !nanos }
 
 let to_json t = Typesec.Json.String (to_string t)

@@ -127,15 +127,15 @@ let sha256_matches_fips_vectors () =
 
 let timestamps_use_chrono_serde_form () =
   eq_str "epoch" ~expected:"1970-01-01T00:00:00Z" (Time.to_string Time.unix_epoch);
-  eq_str "millis" ~expected:"2024-01-01T00:00:00.500Z" (Time.to_string (Time.make ~sec:1704067200 ~nsec:500_000_000));
-  eq_str "micros" ~expected:"2024-01-01T00:00:00.000001Z" (Time.to_string (Time.make ~sec:1704067200 ~nsec:1000));
-  eq_str "nanos" ~expected:"2024-01-01T00:00:00.000000001Z" (Time.to_string (Time.make ~sec:1704067200 ~nsec:1));
+  eq_str "millis" ~expected:"2024-01-01T00:00:00.500Z" (Time.to_string (Time.make ~sec:(1704067200L) ~nsec:500_000_000));
+  eq_str "micros" ~expected:"2024-01-01T00:00:00.000001Z" (Time.to_string (Time.make ~sec:(1704067200L) ~nsec:1000));
+  eq_str "nanos" ~expected:"2024-01-01T00:00:00.000000001Z" (Time.to_string (Time.make ~sec:(1704067200L) ~nsec:1));
   eq_str "rfc3339" ~expected:"2024-01-01T00:00:00+00:00" (Time.to_rfc3339 (at 2024 1 1));
-  check "parse nanos" (Time.parse "2024-01-01T00:00:00.000000001Z" = Some (Time.make ~sec:1704067200 ~nsec:1));
+  check "parse nanos" (Time.parse "2024-01-01T00:00:00.000000001Z" = Some (Time.make ~sec:(1704067200L) ~nsec:1));
   check "parse offset" (Time.parse "2024-01-01T01:00:00+01:00" = Some (at 2024 1 1));
   check "reject garbage" (Time.parse "yesterday" = None);
-  check "before epoch" (Time.to_string (Time.make ~sec:(-1) ~nsec:0) = "1969-12-31T23:59:59Z");
-  check "ordering" (Time.lt (Time.make ~sec:5 ~nsec:0) (Time.add_nanos (Time.make ~sec:5 ~nsec:0) 1))
+  check "before epoch" (Time.to_string (Time.make ~sec:(-1L) ~nsec:0) = "1969-12-31T23:59:59Z");
+  check "ordering" (Time.lt (Time.make ~sec:(5L) ~nsec:0) (Time.add_nanos (Time.make ~sec:(5L) ~nsec:0) 1))
 
 let tests =
   [ ("label_order_is_least_to_most_restrictive", label_order_is_least_to_most_restrictive);

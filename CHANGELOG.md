@@ -165,6 +165,22 @@ by release version, then by the date the logical change landed.
   - Not yet built: compiling to `.wasm` needs `wasm_of_ocaml`, which is not
     installed on the shared switch, so the entry is gated behind
     `TYPESEC_WASM=1`.
+- Fix 63-bit `int` assumptions in the OxCaml code linked into the wasm
+  build. An `int` has 32 bits under js_of_ocaml and 31 under wasm_of_ocaml,
+  and the compiled module was wrong in four places:
+  - Memory SHA-256 computed wrong digests. It now uses `Int32` words.
+  - `Time` seconds overflowed, and record ids lost their timestamp. `Time.t`
+    seconds are now `int64`, which changes the public type to
+    `{ sec : int64; nsec : int }`.
+  - The explicit JSON exponent bound used `Int32.max_int`, which is -1 as a
+    31-bit `int`. It now uses `Int64`, with Rust's i32 saturation.
+  - Exact float ties printed half up, from JS `toExponential`. They now
+    print half to even, as C and Rust do; float printing moved to
+    `serde_float.ml`.
+
+  Native behavior is unchanged: `dune test`, the CLI and Python
+  differentials, and the 20,012-number serde_json corpus all show 0
+  differences.
 - **Security (breaking): `Secret` is now strictly stronger than
   `Sensitive`.**
   - New permission `CanReadSecret` (`read_secret`). It implies

@@ -17,12 +17,14 @@
 open Typesec
 
 module Time : sig
-  type t = private { sec : int; nsec : int }
-  (** [chrono::DateTime<Utc>]: seconds since the epoch and nanoseconds. *)
+  type t = private { sec : int64; nsec : int }
+  (** [chrono::DateTime<Utc>]: seconds since the epoch and nanoseconds.
+      Seconds are [int64] so the module also works where [int] has 31 or 32
+      bits (the js_of_ocaml / wasm_of_ocaml build in [wasm/js]). *)
 
-  val make : sec:int -> nsec:int -> t
+  val make : sec:int64 -> nsec:int -> t
   val unix_epoch : t
-  val of_seconds : int -> t
+  val of_seconds : int64 -> t
   val ymd_hms : int -> int -> int -> int -> int -> int -> t
   val now : unit -> t
   val compare : t -> t -> int
