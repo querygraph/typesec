@@ -1,9 +1,5 @@
-; HTTP/1.1 serving (Unix sockets + threads) and the libcurl upstream leg
-; for `typesec proxy`.
+; HTTP/1.1 serving (Unix sockets + threads) and the upstream leg for
+; `typesec proxy` (over Typesec_http's libcurl binding).
 (library
  (name typesec_server)
- (libraries unix threads.posix)
- (foreign_stubs
-  (language c)
-  (names upstream_stubs))
- (c_library_flags (-lcurl)))
+ (libraries unix threads.posix typesec_http))

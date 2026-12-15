@@ -5,22 +5,50 @@ type response = { status : int; body : string }
 let default_timeout = 30
 
 external perform :
-  string -> string -> string array -> string option -> int -> (string -> bool) option -> (int * string, string) result
-  = "typesec_http_perform_bc" "typesec_http_perform"
+  string -> string -> string array -> string option -> int -> (string -> bool) option ->
+  (int * string * string, string) result = "typesec_http_perform_bc" "typesec_http_perform"
 
+(* curl drops a header given as "name:" and sends an empty one as "name;".
+   "Expect:" suppresses curl's own 100-continue handshake, which reqwest
+   never performs. *)
 let header_lines headers =
-  Array.of_list (List.map (fun (k, v) -> k ^ ": " ^ v) headers)
+  let line (k, v) = if v = "" then k ^ ";" else k ^ ": " ^ v in
+  let has_expect = List.exists (fun (k, _) -> String.lowercase_ascii k = "expect") headers in
+  Array.of_list (List.map line headers @ if has_expect then [] else [ "Expect:" ])
+
+(* Header names are case-insensitive; like the `http` crate, keep them
+   lowercase. HTTP/1.1 servers do not fold lines, so continuation lines
+   are dropped. *)
+let parse_headers (block : string) =
+  String.split_on_char '\n' block
+  |> List.filter_map (fun line ->
+         let line = if String.ends_with ~suffix:"\r" line then String.sub line 0 (String.length line - 1) else line in
+         if String.starts_with ~prefix:"HTTP/" line then None
+         else
+           match String.index_opt line ':' with
+           | Some i when i > 0 ->
+               Some
+                 ( String.lowercase_ascii (String.sub line 0 i),
+                   String.trim (String.sub line (i + 1) (String.length line - i - 1)) )
+           | _ -> None)
 
 let send_error url = Printf.sprintf "error sending request for url (%s)" url
 
 let request ?(timeout = default_timeout) ?body ~meth ~url ~headers () =
   match perform meth url (header_lines headers) body timeout None with
-  | Ok (status, body) -> Ok { status; body }
+  | Ok (status, _, body) -> Ok { status; body }
   | Error _ -> Error (send_error url)
+
+type full_response = { status : int; headers : (string * string) list; body : string }
+
+let request_full ?(timeout = default_timeout) ?body ~meth ~url ~headers () =
+  match perform meth url (header_lines headers) body timeout None with
+  | Ok (status, head, body) -> Ok { status; headers = parse_headers head; body }
+  | Error e -> Error e
 
 let stream ?(timeout = default_timeout) ?body ~meth ~url ~headers ~on_chunk () =
   match perform meth url (header_lines headers) body timeout (Some on_chunk) with
-  | Ok (status, _) -> Ok status
+  | Ok (status, _, _) -> Ok status
   | Error _ -> Error (send_error url)
 
 (* The canonical reason phrases of the `http` crate's StatusCode. *)
@@ -52,7 +80,7 @@ let json_call ~timeout ~meth ~url ~headers body =
   let headers = match body with Some _ -> ("content-type", "application/json") :: headers | None -> headers in
   match request ~timeout ?body:(Option.map Json.to_string body) ~meth ~url ~headers () with
   | Error e -> Error e
-  | Ok r -> (
+  | Ok (r : response) -> (
       match status_error ~url r.status with
       | Some e -> Error e
       | None -> ( match Json.parse r.body with Ok v -> Ok v | Error _ -> Error "error decoding response body"))

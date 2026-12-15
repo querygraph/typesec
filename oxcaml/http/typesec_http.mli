@@ -16,6 +16,14 @@ val request :
   (response, string) result
 (** One request; the body is buffered. Any HTTP status is [Ok]. *)
 
+type full_response = { status : int; headers : (string * string) list; body : string }
+
+val request_full :
+  ?timeout:int -> ?body:string -> meth:string -> url:string -> headers:(string * string) list -> unit ->
+  (full_response, string) result
+(** Like {!request}, with the final response's headers (names lowercased).
+    The error is libcurl's own message. *)
+
 val stream :
   ?timeout:int -> ?body:string -> meth:string -> url:string -> headers:(string * string) list ->
   on_chunk:(string -> bool) -> unit -> (int, string) result

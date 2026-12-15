@@ -22,6 +22,31 @@ typedef struct {
   int aborted;
 } sink;
 
+typedef struct { char *data; size_t len, cap; } buf;
+
+static int buf_add(buf *b, const char *p, size_t len) {
+  if (b->len + len + 1 > b->cap) {
+    size_t cap = b->cap ? b->cap * 2 : 1024;
+    while (cap < b->len + len + 1) cap *= 2;
+    char *d = realloc(b->data, cap);
+    if (!d) return 0;
+    b->data = d;
+    b->cap = cap;
+  }
+  memcpy(b->data + b->len, p, len);
+  b->len += len;
+  return 1;
+}
+
+/* Keep only the final response's header block: a status line starts a new
+   block (redirects, 1xx interim responses). */
+static size_t on_header(char *ptr, size_t size, size_t n, void *userdata) {
+  buf *b = userdata;
+  size_t len = size * n;
+  if (len >= 5 && memcmp(ptr, "HTTP/", 5) == 0) b->len = 0;
+  return buf_add(b, ptr, len) ? len : 0;
+}
+
 static size_t on_write(char *ptr, size_t size, size_t n, void *userdata) {
   sink *s = userdata;
   size_t len = size * n;
@@ -52,7 +77,8 @@ static size_t on_write(char *ptr, size_t size, size_t n, void *userdata) {
 
 /* typesec_http_perform : meth -> url -> headers (string array) -> body
    (string option) -> timeout_s -> on_chunk (string -> bool) option
-   -> (int * string, string) result  (Ok (status, body) | Error msg) */
+   -> (int * string * string, string) result
+   (Ok (status, header block, body) | Error msg) */
 CAMLprim value typesec_http_perform(value v_meth, value v_url, value v_headers, value v_body,
                                     value v_timeout, value v_on_chunk) {
   CAMLparam5(v_meth, v_url, v_headers, v_body, v_timeout);
@@ -73,6 +99,7 @@ CAMLprim value typesec_http_perform(value v_meth, value v_url, value v_headers, 
     hdrs = curl_slist_append(hdrs, String_val(Field(v_headers, i)));
   long timeout = Long_val(v_timeout);
   sink s = {NULL, 0, 0, NULL, 0};
+  buf head = {NULL, 0, 0};
   if (Is_some(v_on_chunk)) {
     cb = Some_val(v_on_chunk);
     s.on_chunk = &cb;
@@ -96,6 +123,8 @@ CAMLprim value typesec_http_perform(value v_meth, value v_url, value v_headers, 
     curl_easy_setopt(h, CURLOPT_HTTPHEADER, hdrs);
     curl_easy_setopt(h, CURLOPT_WRITEFUNCTION, on_write);
     curl_easy_setopt(h, CURLOPT_WRITEDATA, &s);
+    curl_easy_setopt(h, CURLOPT_HEADERFUNCTION, on_header);
+    curl_easy_setopt(h, CURLOPT_HEADERDATA, &head);
     curl_easy_setopt(h, CURLOPT_ERRORBUFFER, errbuf);
     curl_easy_setopt(h, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(h, CURLOPT_PROTOCOLS_STR, "http,https");
@@ -113,14 +142,17 @@ CAMLprim value typesec_http_perform(value v_meth, value v_url, value v_headers, 
   if (rc != CURLE_OK && !s.aborted) {
     const char *msg = errbuf[0] ? errbuf : curl_easy_strerror(rc);
     free(s.data);
+    free(head.data);
     result = caml_alloc(1, 1);
     Store_field(result, 0, caml_copy_string(msg));
     CAMLreturn(result);
   }
-  pair = caml_alloc_tuple(2);
+  pair = caml_alloc_tuple(3);
   Store_field(pair, 0, Val_long(status));
-  Store_field(pair, 1, caml_alloc_initialized_string(s.len, s.data ? s.data : ""));
+  Store_field(pair, 1, caml_alloc_initialized_string(head.len, head.data ? head.data : ""));
+  Store_field(pair, 2, caml_alloc_initialized_string(s.len, s.data ? s.data : ""));
   free(s.data);
+  free(head.data);
   result = caml_alloc(1, 0);
   Store_field(result, 0, pair);
   CAMLreturn(result);
