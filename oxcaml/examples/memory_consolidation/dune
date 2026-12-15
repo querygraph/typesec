@@ -1,0 +1,4 @@
+; OxCaml port of examples/memory_consolidation.rs (extract -> consolidate).
+(executable
+ (name memory_consolidation)
+ (libraries typesec typesec_memory))

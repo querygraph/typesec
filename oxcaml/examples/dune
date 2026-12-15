@@ -1,0 +1,10 @@
+; Every example's output must match the Rust example's (see check.sh).
+(rule
+ (alias runtest)
+ (deps check.sh normalize.sh (glob_files expected/*.out)
+  company_graph_grust_sail/company_graph_grust_sail.exe core_capability/core_capability.exe
+  did_messaging/did_messaging.exe graph_policy_schema/graph_policy_schema.exe
+  memory_agent/memory_agent.exe memory_consolidation/memory_consolidation.exe
+  odrl_agent/odrl_agent.exe provider_integrations/provider_integrations.exe
+  rbac_agent/rbac_agent.exe typedid_agent_communications/typedid_agent_communications.exe)
+ (action (run sh check.sh)))

@@ -1,0 +1,4 @@
+; OxCaml port of examples/typedid_agent_communications.rs (TypeDID adapters).
+(executable
+ (name typedid_agent_communications)
+ (libraries typesec typesec_did))

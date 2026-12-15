@@ -1,0 +1,8 @@
+=== typesec OAuth Provider Integration Demo ===
+
+✓ JWT claims minted capability: Capability(user@example.com read on org/acme)
+✓ WorkOS FGA minted capability: Capability(user@example.com write on project/proj_123)
+✓ Arcade tool auth minted capability: Capability(user@example.com execute on Gmail.ListEmails)
+  Action: invoking protected external tool 'Gmail.ListEmails'
+
+=== Demo complete ===

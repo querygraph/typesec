@@ -400,7 +400,9 @@ umbrella and wasm (API + JS classes, compiled by wasm_of_ocaml/js_of_ocaml
 behind `TYPESEC_WASM=1`; needs binaryen's `wasm-opt` on PATH). Code linked
 into the wasm build must not assume a 63-bit `int`: it is 32 bits under
 js_of_ocaml and 31 under wasm_of_ocaml. The `wasm/js/portable` probe diffs
-native/js/wasm output. The Python package keeps its API, and
+native/js/wasm output. `oxcaml/examples/` ports every Rust example; `dune test` diffs
+each one's output against the Rust example's (`examples/expected/`), so when
+a Rust example changes, regenerate its expected file. The Python package keeps its API, and
 only `typesec._native` changed. The Rust workspace stays the reference and
 the differential oracle. Keep these at **0 behavior differences** when
 changing either side:

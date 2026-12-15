@@ -1,0 +1,5 @@
+; OxCaml port of examples/company_graph/graph_policy_schema.rs. Uses the
+; example-local Grust stand-in from ../company_graph_grust_sail.
+(executable
+ (name graph_policy_schema)
+ (libraries typesec typesec_codegen company_graph_support re))

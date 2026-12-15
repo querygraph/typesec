@@ -171,5 +171,44 @@ One caveat: memory record ids read `/dev/urandom`. Node provides it to the
 compiled module, but a browser does not (Rust uses the JS `getrandom`
 backend).
 
+## Examples
+
+`examples/` ports every Rust example in `../examples/`, one directory each.
+They use only the public OxCaml libraries:
+- `core_capability`
+- `rbac_agent`
+- `odrl_agent`
+- `provider_integrations`
+- `did_messaging`
+- `typedid_agent_communications`
+- `memory_agent`
+- `memory_consolidation`
+- `graph_policy_schema`
+- `company_graph_grust_sail`
+
+Run one with
+`opam exec --switch 5.4.0+ox -- dune exec examples/rbac_agent/rbac_agent.exe`.
+
+Each example's output must equal the Rust example's stdout with the tracing
+lines removed. `examples/expected/` stores those outputs, and `dune test`
+diffs them (`examples/check.sh`). Only per-run random values are masked:
+memory ids, the DID ciphertext and the reply DID.
+
+The port has no Grust or Sail. The two company-graph examples therefore run
+their graph-store steps on a small in-memory stand-in,
+`examples/company_graph_grust_sail/graph_store.ml`:
+- typed-graph storage;
+- schema validation;
+- one Cypher mutation shape.
+
+The typesec parts of those examples, the policy, the engine, the schema DDL
+and the typed capabilities, are the real port. If a Sail server is
+listening, the example says the write is skipped instead of pretending to
+perform it.
+
+`odrl_agent` uses a policy window that ends on 2027-01-01, as the Rust
+example does. From that date its first scenario is denied, so both examples
+need a new date.
+
 The Rust workspace stays in the repository as the reference implementation,
 which the differential harnesses compare against.

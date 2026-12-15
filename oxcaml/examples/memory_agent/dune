@@ -1,0 +1,4 @@
+; OxCaml port of examples/memory_agent.rs (Marciana as guarded tool calls).
+(executable
+ (name memory_agent)
+ (libraries typesec typesec_memory))

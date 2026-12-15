@@ -1,0 +1,3 @@
+(executable
+ (name provider_integrations)
+ (libraries typesec typesec_agent typesec_integrations))

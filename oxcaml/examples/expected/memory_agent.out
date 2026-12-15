@@ -1,0 +1,4 @@
+reader tries to remember → DENIED (guard)
+keeper remembered → {"id":"mem-X"}
+keeper recalls (internal) → [{"id":"mem-X","kind":"profile","label":"internal","text":"Alice prefers espresso"}]
+keeper recalls (public) → 0 hit(s), 1 redacted

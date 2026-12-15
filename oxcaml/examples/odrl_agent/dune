@@ -1,0 +1,3 @@
+(executable
+ (name odrl_agent)
+ (libraries typesec typesec_agent))

@@ -1,0 +1,9 @@
+=== TypeDID Agent Communications Demo ===
+
+A2A:  application/vnd.typedid.envelope+json task/review-42 -> {"jsonrpc":"2.0","method":"message/send","params":{"text":"review the release diff"}}
+A2A reply: bound to a2a-delegate-1
+
+ACP:  application/vnd.typedid.envelope+json session/editor-7 -> private editor context: staged files and reviewer notes
+BAND: application/vnd.typedid.envelope+json room/release-review -> room message: coordinate reviewer and docs agents
+
+=== Demo complete ===

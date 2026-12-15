@@ -1,0 +1,4 @@
+; OxCaml port of examples/did_messaging.rs (typesec-integrations DID).
+(executable
+ (name did_messaging)
+ (libraries typesec typesec_did typesec_http))

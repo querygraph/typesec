@@ -1,0 +1,235 @@
+executive builds the executive node
+HR writes non-executive employee nodes
+HR writes REPORTS_TO relationships
+employee self-service updates only their public profile
+attempting denied writes and reads
+HR executive-node write denied: access denied: no graph rule grants 'agent:hr-onboarding' permission 'write' on 'employee/executive/employee:evelyn'
+employee sensitive-network read denied: access denied: no graph rule grants 'agent:employee-nia' permission 'read_sensitive' on 'network/org-chart'
+executive network view: 5 employee nodes, 4 relationships
+Sail is not listening on 127.0.0.1:50051; typed schema validation passed, skipping backend write.
+company graph is ready: Graph {
+    nodes: [
+        Node {
+            id: NodeId(
+                "employee:evelyn",
+            ),
+            label: Label(
+                "Employee",
+            ),
+            props: {
+                "compensation_band": String(
+                    "exec-1",
+                ),
+                "department": String(
+                    "Executive",
+                ),
+                "id": String(
+                    "employee:evelyn",
+                ),
+                "level": String(
+                    "Executive",
+                ),
+                "name": String(
+                    "Evelyn Chen",
+                ),
+                "title": String(
+                    "Chief Executive Officer",
+                ),
+            },
+        },
+        Node {
+            id: NodeId(
+                "employee:marco",
+            ),
+            label: Label(
+                "Employee",
+            ),
+            props: {
+                "compensation_band": String(
+                    "m2-3",
+                ),
+                "department": String(
+                    "Engineering",
+                ),
+                "id": String(
+                    "employee:marco",
+                ),
+                "level": String(
+                    "M2",
+                ),
+                "name": String(
+                    "Marco Silva",
+                ),
+                "title": String(
+                    "Engineering Manager",
+                ),
+            },
+        },
+        Node {
+            id: NodeId(
+                "employee:nia",
+            ),
+            label: Label(
+                "Employee",
+            ),
+            props: {
+                "compensation_band": String(
+                    "ic4-4",
+                ),
+                "department": String(
+                    "Engineering",
+                ),
+                "id": String(
+                    "employee:nia",
+                ),
+                "level": String(
+                    "IC4",
+                ),
+                "name": String(
+                    "Nia Patel",
+                ),
+                "title": String(
+                    "Senior Software Engineer",
+                ),
+            },
+        },
+        Node {
+            id: NodeId(
+                "employee:omar",
+            ),
+            label: Label(
+                "Employee",
+            ),
+            props: {
+                "compensation_band": String(
+                    "ic3-2",
+                ),
+                "department": String(
+                    "Data",
+                ),
+                "id": String(
+                    "employee:omar",
+                ),
+                "level": String(
+                    "IC3",
+                ),
+                "name": String(
+                    "Omar Haddad",
+                ),
+                "title": String(
+                    "Data Engineer",
+                ),
+            },
+        },
+        Node {
+            id: NodeId(
+                "employee:priya",
+            ),
+            label: Label(
+                "Employee",
+            ),
+            props: {
+                "compensation_band": String(
+                    "vp-2",
+                ),
+                "department": String(
+                    "Engineering",
+                ),
+                "id": String(
+                    "employee:priya",
+                ),
+                "level": String(
+                    "VP",
+                ),
+                "name": String(
+                    "Priya Raman",
+                ),
+                "title": String(
+                    "VP Engineering",
+                ),
+            },
+        },
+    ],
+    edges: [
+        Edge {
+            id: None,
+            from: NodeId(
+                "employee:priya",
+            ),
+            to: NodeId(
+                "employee:evelyn",
+            ),
+            label: Label(
+                "REPORTS_TO",
+            ),
+            props: {
+                "source": String(
+                    "hris",
+                ),
+                "visibility": String(
+                    "employee-network",
+                ),
+            },
+        },
+        Edge {
+            id: None,
+            from: NodeId(
+                "employee:marco",
+            ),
+            to: NodeId(
+                "employee:priya",
+            ),
+            label: Label(
+                "REPORTS_TO",
+            ),
+            props: {
+                "source": String(
+                    "hris",
+                ),
+                "visibility": String(
+                    "employee-network",
+                ),
+            },
+        },
+        Edge {
+            id: None,
+            from: NodeId(
+                "employee:nia",
+            ),
+            to: NodeId(
+                "employee:marco",
+            ),
+            label: Label(
+                "REPORTS_TO",
+            ),
+            props: {
+                "source": String(
+                    "hris",
+                ),
+                "visibility": String(
+                    "employee-network",
+                ),
+            },
+        },
+        Edge {
+            id: None,
+            from: NodeId(
+                "employee:omar",
+            ),
+            to: NodeId(
+                "employee:marco",
+            ),
+            label: Label(
+                "REPORTS_TO",
+            ),
+            props: {
+                "source": String(
+                    "hris",
+                ),
+                "visibility": String(
+                    "employee-network",
+                ),
+            },
+        },
+    ],
+}

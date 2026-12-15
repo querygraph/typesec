@@ -1,0 +1,22 @@
+=== typesec RBAC Agent Demo ===
+
+--- agent:data-pipeline (role: analyst) ---
+✓ Got capability: Capability(agent:data-pipeline read on reports/q1-2025)
+  Action: reading report 'reports/q1-2025'
+✓ Write denied (expected): access denied: no rule grants 'agent:data-pipeline' permission 'write' on 'reports/q1-2025'
+✓ Declassify denied for analyst (expected): access denied: no rule grants 'agent:data-pipeline' permission 'declassify' on 'reports/q1-2025'
+
+--- agent:privacy-reviewer (role: privacy_reviewer) ---
+✓ Declassified approved digest: len=32
+
+--- agent:deploy-bot (role: engineer) ---
+✓ Got write capability: Capability(agent:deploy-bot write on code/deploy.sh)
+  Action: writing to 'code/deploy.sh'
+✓ Report read denied (expected): access denied: no rule grants 'agent:deploy-bot' permission 'read' on 'reports/q1-2025'
+
+--- agent:superadmin (role: admin, inherits analyst + engineer) ---
+✓ Admin write cap: Capability(agent:superadmin write on reports/q1-2025)
+✓ Admin write cap: Capability(agent:superadmin write on code/main.rs)
+✓ Admin write cap: Capability(agent:superadmin write on anything/at/all)
+
+=== Demo complete ===

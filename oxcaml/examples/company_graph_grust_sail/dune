@@ -1,0 +1,12 @@
+; OxCaml port of examples/company_graph/company_graph_grust_sail.rs, plus the
+; example-local Grust stand-in (graph_store.ml) and the embedded corporate
+; graph policy (company_policy.ml) shared with ../graph_policy_schema.
+(library
+ (name company_graph_support)
+ (modules graph_store company_policy)
+ (libraries typesec typesec_codegen re))
+
+(executable
+ (name company_graph_grust_sail)
+ (modules company_graph_grust_sail)
+ (libraries typesec typesec_agent typesec_codegen company_graph_support unix))

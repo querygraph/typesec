@@ -1,0 +1,13 @@
+=== typesec DID Messaging Demo ===
+
+sender:     did:key:zc29695b5a2d46bda0f1d32dad557ade92370ef701f74a4b357ab4dd182f7c08c
+recipient:  did:key:z537cc7b63edaea4418ea83f554b74c4ba37e4d6bf83829fcfb586dfdf9160256
+resource:   prompt/session/123
+ciphertext: X...
+verified:   did:key:zc29695b5a2d46bda0f1d32dad557ade92370ef701f74a4b357ab4dd182f7c08c
+caps:       ai:infer and read_sensitive on prompt/session/123
+reply did:  did:key:zX
+reply to:   prompt-msg-1
+requests:   1
+
+=== Demo complete ===

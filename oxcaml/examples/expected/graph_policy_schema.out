@@ -1,0 +1,11 @@
+YAML policy accepted: 11 typed nodes, 7 typed edges, 6 rules
+JSON policy accepted with the same typed loader: 3 nodes, 1 edges
+typed JSON policy grants HR write access to Nia's private employee node
+Grust Cypher DDL applied 4 company graph constraints before persistence
+typed memory backend accepted the policy graph: 11 nodes, 7 edges
+authorized HR graph write can be expressed as Grust Cypher: [[String("employee:nia"), String("Staff Software Engineer")]]
+unknown node label rejected: unknown graph node label 'Group'
+extra employee property rejected: Employee node 'employee:nia' validation failed: schema error: zod-rs validation failed: 
+  - Unrecognized key: clearance
+invalid HAS_ROLE endpoint rejected: HAS_ROLE edge from node 'employee:nia' must have label 'Agent', found 'Employee'
+typed backend schema rejected invalid graph: schema error: edge 'HAS_ROLE' cannot start from node label 'Employee'

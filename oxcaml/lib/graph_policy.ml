@@ -160,30 +160,39 @@ let build_edge labels v =
     raise (Build_error (Printf.sprintf "%s edge '%s' -> '%s' validation failed: string must contain at least 1 character" e_label from to_));
   { e_label; from; to_ }
 
+(* `GraphPolicyDocument::from_json_value`: decode an already-parsed document
+   and build the typed graph. *)
+let document_of_json_value (json : Json.t) : (t, string) result =
+  try
+    let top = obj ~what:"RawGraphPolicyDocument" json in
+    let gp = obj ~what:"RawGraphPolicy" (req top "graph_policy") in
+    let graph = obj ~what:"AuthoredGraph" (req gp "graph") in
+    let raw_nodes = list graph "nodes" Fun.id and raw_edges = list graph "edges" Fun.id in
+    let rules = list gp "rules" decode_rule in
+    (* schema errors surface before graph build errors, as serde runs first *)
+    List.iter (fun v -> let fs = obj ~what:"AuthoredNode" v in ignore (str (req fs "id")); ignore (str (req fs "label"))) raw_nodes;
+    List.iter (fun v -> let fs = obj ~what:"AuthoredEdge" v in ignore (str (req fs "label")); ignore (str (req fs "from")); ignore (str (req fs "to"))) raw_edges;
+    let labels = Hashtbl.create 16 in
+    match
+      let nodes = List.map (build_node labels) raw_nodes in
+      let edges = List.map (build_edge labels) raw_edges in
+      { nodes; edges; rules }
+    with
+    | t -> Ok t
+    | exception Build_error e -> Error e
+  with Schema e -> Error ("Graph policy schema error: " ^ e)
+
+(* `GraphPolicyDocument::from_json`. *)
+let document_of_json (src : string) : (t, string) result =
+  match Json.parse src with
+  | Error e -> Error ("JSON parse error: " ^ e)
+  | Ok json -> document_of_json_value json
+
 (* `GraphPolicyDocument::from_yaml`: parse and build the typed graph. *)
 let document_of_yaml (src : string) : (t, string) result =
-    match Yaml.parse src with
-    | Error e -> Error ("YAML parse error: " ^ e)
-    | Ok root -> (
-        let json = Yaml_decode.to_json root in
-        try
-          let top = obj ~what:"RawGraphPolicyDocument" json in
-          let gp = obj ~what:"RawGraphPolicy" (req top "graph_policy") in
-          let graph = obj ~what:"AuthoredGraph" (req gp "graph") in
-          let raw_nodes = list graph "nodes" Fun.id and raw_edges = list graph "edges" Fun.id in
-          let rules = list gp "rules" decode_rule in
-          (* schema errors surface before graph build errors, as serde runs first *)
-          List.iter (fun v -> let fs = obj ~what:"AuthoredNode" v in ignore (str (req fs "id")); ignore (str (req fs "label"))) raw_nodes;
-          List.iter (fun v -> let fs = obj ~what:"AuthoredEdge" v in ignore (str (req fs "label")); ignore (str (req fs "from")); ignore (str (req fs "to"))) raw_edges;
-          let labels = Hashtbl.create 16 in
-          match
-            let nodes = List.map (build_node labels) raw_nodes in
-            let edges = List.map (build_edge labels) raw_edges in
-            { nodes; edges; rules }
-          with
-          | t -> Ok t
-          | exception Build_error e -> Error e
-        with Schema e -> Error ("Graph policy schema error: " ^ e))
+  match Yaml.parse src with
+  | Error e -> Error ("YAML parse error: " ^ e)
+  | Ok root -> document_of_json_value (Yaml_decode.to_json root)
 
 (* `GraphPolicyDocument::validate`. *)
 let validate (t : t) : (unit, string) result =

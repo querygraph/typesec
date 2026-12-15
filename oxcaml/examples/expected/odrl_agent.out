@@ -1,0 +1,19 @@
+=== typesec ODRL Agent Demo ===
+
+--- Scenario 1: purpose=analytics (should be allowed) ---
+✓ Read allowed: Capability(agent:summarizer read on customer-data)
+  Action: summarising 'customer-data'
+
+--- Scenario 2: purpose=billing (should delegate / deny) ---
+✓ No cap (expected — wrong purpose): policy delegation without an upstream engine
+
+--- Scenario 3: ai:infer with purpose=audit (allowed via isPartOf) ---
+✓ Inference allowed: Capability(agent:summarizer ai:infer on customer-data)
+
+--- Scenario 4: exfiltrate (unconditional prohibition) ---
+✓ Exfiltration denied (expected): access denied: prohibited by policy 'policy:ai-agent-analytics' (action 'ai:exfiltrate' on 'customer-data')
+
+--- Scenario 5: ODRL + RBAC fallback composition ---
+✓ RBAC fallback granted: Capability(agent:summarizer read on customer-data)
+
+=== Demo complete ===

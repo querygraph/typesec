@@ -1,0 +1,12 @@
+=== typesec core capability demo ===
+
+agent:writer requests CanWrite on reports/q1
+    [audit] subject=agent:writer action=write resource=reports/q1 -> allow
+  ✓ minted: Capability(agent:writer write on reports/q1)
+    wrote to 'reports/q1': revenue up 12%
+
+agent:writer requests CanWrite on secrets/keys
+    [audit] subject=agent:writer action=write resource=secrets/keys -> deny: agent:writer may not write 'secrets/keys'
+  ✓ denied (expected): access denied: agent:writer may not write 'secrets/keys'
+
+=== demo complete ===

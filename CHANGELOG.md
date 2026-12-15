@@ -7,6 +7,16 @@ by release version, then by the date the logical change landed.
 
 ### 2026-12-14
 
+- Port every Rust example to OxCaml (`oxcaml/examples/`).
+  - Each example's output equals the Rust example's stdout with tracing
+    lines removed. `dune test` checks this against `examples/expected/`,
+    masking only per-run random ids and ciphertext.
+  - The two company-graph examples run their Grust/Sail graph-store steps on
+    a small in-memory stand-in, because the port has no Grust.
+  - Add `Graph_policy.document_of_json` and `document_of_json_value`, the
+    missing counterparts of Rust's `GraphPolicyDocument::from_json` and
+    `from_json_value`. The YAML loader now shares their decode.
+
 - Fix `examples/odrl_agent.rs`. Scenarios 1 and 3 printed "Unexpected
   denial" because the purpose was set with `OdrlEngine::with_context`, which
   only the plain `check` reads; minting evaluates the request's own context.
