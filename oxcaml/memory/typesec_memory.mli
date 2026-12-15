@@ -647,6 +647,9 @@ module Ollama : sig
   type t
 
   val create : base_url:string -> model:string -> http -> t
+  (** [OllamaExtractor::with_http]. For [OllamaExtractor::new] (over
+      libcurl) use [Typesec_memory_ollama.create]. *)
+
   val extractor : t -> Extract.t
 end
 

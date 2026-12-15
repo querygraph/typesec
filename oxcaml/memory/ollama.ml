@@ -7,7 +7,8 @@
    [HttpClient] contract. `Typesec_http.curl_client ()` (oxcaml/http, over
    libcurl) and its static/recording test clients have exactly this shape:
    pass [{ post_json = c.Typesec_http.post_json }]. This library does not
-   link libcurl itself. *)
+   link libcurl itself; [Typesec_memory_ollama.create] (oxcaml/integrations/
+   ollama) is the curl-backed [OllamaExtractor::new]. *)
 
 open Typesec
 

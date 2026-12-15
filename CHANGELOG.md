@@ -107,6 +107,20 @@ by release version, then by the date the logical change landed.
   rounded `strtod`. Long integers and long mantissas could re-serialize
   differently from Rust before, e.g. `123456789012345678901234`. Checked
   against serde_json 1.0.157 on 20,012 numbers.
+- Port the JWT/OIDC and provider parts of `typesec-integrations` to OxCaml
+  (`oxcaml/integrations/`):
+  - JWT: the authenticator with its throttled JWKS refetch, and the engine,
+    on a port of jsonwebtoken 9.3.1 validation with serde-exact error
+    texts;
+  - providers: the shared provider engine, WorkOS, Arcade, Pydantic AI, and
+    the OTel sink interface;
+  - a libcurl-backed Ollama extractor for Marciana
+    (`typesec_memory_ollama`).
+
+  A differential against the Rust crate covers about 36,000 generated cases
+  (all JWT algorithms, validation corners, tampering, malformed JWKS, and
+  the providers' recorded HTTP requests) with 0 differences. 1,011 of them
+  are replayed in `dune test`.
 - **Security (breaking): `Secret` is now strictly stronger than
   `Sensitive`.**
   - New permission `CanReadSecret` (`read_secret`). It implies

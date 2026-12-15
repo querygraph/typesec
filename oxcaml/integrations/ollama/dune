@@ -1,0 +1,8 @@
+; `OllamaExtractor::new` for the OxCaml Marciana port: the Ollama extractor
+; over the libcurl-backed Typesec_http client. Kept out of typesec_memory so
+; that library (and the Python extension that links it) does not link
+; libcurl; typesec-memory in Rust gets the same client from
+; typesec-integrations.
+(library
+ (name typesec_memory_ollama)
+ (libraries typesec_memory typesec_http))

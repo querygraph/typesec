@@ -1,0 +1,3 @@
+(test
+ (name ollama_test)
+ (libraries typesec typesec_memory typesec_memory_ollama unix threads.posix))

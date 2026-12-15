@@ -1,0 +1,7 @@
+; Provider integrations (typesec-integrations without DID and receipts):
+; JWT/OIDC with jsonwebtoken 9.3.1's exact validation, WorkOS FGA, Arcade,
+; Pydantic AI capability metadata and the OpenTelemetry audit sink.
+; typesec_integrations.ml is the public facade.
+(library
+ (name typesec_integrations)
+ (libraries typesec typesec_http typesec_crypto unix))

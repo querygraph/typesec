@@ -1,0 +1,14 @@
+; The Rust crate's tests for the ported modules (jwt, workos, arcade,
+; pydantic_ai, otel, provider composition) and serde_json emulation cases.
+(test
+ (name main)
+ (modules th jwt_tests provider_tests misc_tests serde_tests main)
+ (libraries typesec typesec_http typesec_crypto typesec_integrations unix))
+
+; Differential replay of answers recorded from the Rust crate.
+(test
+ (name diff_replay)
+ (modules diff_replay)
+ (libraries typesec typesec_http typesec_integrations)
+ (deps
+  (glob_files data/*)))
