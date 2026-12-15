@@ -22,8 +22,11 @@
 
 use std::marker::PhantomData;
 
-use typesec_core::policy::{CapabilityError, MintOptions, PolicyEngine, mint_capability_for_id};
+use typesec_core::policy::{
+    CapabilityError, MintOptions, PolicyEngine, PolicyResult, mint_capability_for_id,
+};
 use typesec_core::resource::GenericResource;
+use typesec_core::resource::ResourceId;
 use typesec_core::{CanDelegate, Capability, SubjectId};
 
 /// Sealed state trait for the conversation typestate machine.
@@ -136,12 +139,8 @@ impl Conversation<AwaitingConsent> {
         &self.scopes
     }
 
-    /// Resolve the consent request through a policy engine.
-    ///
-    /// Consent is granted only if `engine` allows `subject` the `delegate`
-    /// action on `conversation/<peer>` — the decision is audited and the
-    /// resulting capability expires like any other. On deny, the
-    /// conversation is returned unchanged so the caller can renegotiate.
+    /// Resolve the consent request through a policy engine, with default
+    /// mint options (5-minute lease). See [`grant_via_with`][Self::grant_via_with].
     // The Err variant intentionally carries the conversation back to the
     // caller; its size is the conversation itself, not incidental baggage.
     #[allow(clippy::result_large_err)]
@@ -150,11 +149,53 @@ impl Conversation<AwaitingConsent> {
         engine: &dyn PolicyEngine,
         subject: impl Into<SubjectId>,
     ) -> Result<Conversation<Consented>, (Self, CapabilityError)> {
+        self.grant_via_with(engine, subject, &MintOptions::default())
+    }
+
+    /// Resolve the consent request through a policy engine.
+    ///
+    /// Consent is granted only if `engine` allows `subject` the `delegate`
+    /// action on `conversation/<peer>` **and** every requested scope as an
+    /// action on that same resource — so [`covers`][Conversation::covers]
+    /// never vouches for a scope the policy did not approve. The
+    /// conversation's declared purpose is carried into the policy context
+    /// of every check (it overrides any purpose in `options.context`). The
+    /// delegate decision is audited and the resulting capability expires
+    /// like any other. On deny, the conversation is returned unchanged so
+    /// the caller can renegotiate.
+    #[allow(clippy::result_large_err)]
+    pub fn grant_via_with(
+        self,
+        engine: &dyn PolicyEngine,
+        subject: impl Into<SubjectId>,
+        options: &MintOptions,
+    ) -> Result<Conversation<Consented>, (Self, CapabilityError)> {
+        let subject = subject.into();
+        let mut options = options.clone();
+        if let Some(purpose) = &self.purpose {
+            options.context.purpose = Some(purpose.clone());
+        }
+        let resource = ResourceId::from(self.resource_id());
+        let refused = self.scopes.iter().find_map(|scope| {
+            match engine.check_with_context(&subject, scope, &resource, &options.context) {
+                PolicyResult::Allow => None,
+                PolicyResult::Deny(reason) => Some(format!("{scope}': {reason}")),
+                _ => Some(format!("{scope}': no engine decided")),
+            }
+        });
+        if let Some(refused) = refused {
+            return Err((
+                self,
+                CapabilityError::Denied {
+                    reason: format!("consent scope '{refused}"),
+                },
+            ));
+        }
         match mint_capability_for_id::<CanDelegate, GenericResource>(
             engine,
             subject,
             self.resource_id(),
-            &MintOptions::default(),
+            &options,
         ) {
             Ok(consent) => {
                 let mut conversation = self.transition::<Consented>();

@@ -17,6 +17,11 @@ by release version, then by the date the logical change landed.
   `lean` CI job that checks the proofs and that the goldens are current.
 - Document the theorem map, trust boundary, and proof-surfaced findings in
   `docs/formal-verification.md`.
+- **Security:** conversation consent now asks the policy engine about every
+  requested scope, not just `delegate`, so `Conversation::covers` never
+  vouches for a scope the policy did not approve. The declared purpose is
+  passed into each check. New `grant_via_with(engine, subject, &MintOptions)`
+  for a custom lease; `grant_via` uses the defaults.
 - **Security:** `WorkOsFgaEngine` percent-encodes the subject as one URL
   path segment, so a subject containing `/`, `..`, `?` or `#` can no longer
   send the authorization check to a different WorkOS endpoint.
