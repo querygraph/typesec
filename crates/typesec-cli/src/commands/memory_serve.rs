@@ -25,7 +25,7 @@ use typesec_core::policy::{RequestContext, SubjectId};
 use typesec_memory::agent::{
     MemoryToolRouter, TOOL_FORGET, TOOL_RECALL, TOOL_REMEMBER, memory_bindings,
 };
-use typesec_memory::{InMemoryStore, MemoryVault};
+use typesec_memory::{InMemoryStore, Label, MemoryVault};
 
 use super::engine::{detect_format, load_engine, request_context};
 
@@ -44,6 +44,14 @@ pub struct MemoryServeArgs {
     /// Purpose attached to every policy check (for ODRL constraints).
     #[arg(long)]
     purpose: Option<String>,
+    /// Highest clearance a `memory.recall` call may use: public | internal |
+    /// sensitive | secret. The model's `clearance` argument can only lower it.
+    #[arg(long, default_value = "internal", value_parser = parse_label)]
+    max_clearance: Label,
+}
+
+fn parse_label(name: &str) -> Result<Label, String> {
+    Label::parse(name).ok_or_else(|| format!("unknown clearance '{name}'"))
 }
 
 /// The pure message core (no IO): one JSON-RPC request in, one response out.
@@ -59,6 +67,7 @@ impl Server {
         engine: Arc<dyn typesec_core::policy::PolicyEngine>,
         subject: &str,
         ctx: RequestContext,
+        max_clearance: Label,
     ) -> Self {
         let mut guard = ToolCallGuard::new(engine.clone());
         for binding in memory_bindings() {
@@ -66,7 +75,8 @@ impl Server {
         }
         Self {
             guard,
-            router: MemoryToolRouter::new(MemoryVault::new(InMemoryStore::new()), engine),
+            router: MemoryToolRouter::new(MemoryVault::new(InMemoryStore::new()), engine)
+                .with_max_clearance(max_clearance),
             subject: SubjectId::from(subject),
             ctx,
         }
@@ -177,6 +187,7 @@ pub async fn run(args: MemoryServeArgs) -> Result<()> {
         engine,
         &args.subject,
         request_context(args.purpose.as_deref()),
+        args.max_clearance,
     );
 
     let mut lines = BufReader::new(tokio::io::stdin()).lines();

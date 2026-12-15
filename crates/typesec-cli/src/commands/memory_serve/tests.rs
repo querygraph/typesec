@@ -18,7 +18,7 @@ assignments:
 fn server(subject: &str) -> Server {
     let engine: Arc<dyn typesec_core::policy::PolicyEngine> =
         Arc::new(typesec_rbac::RbacEngine::from_yaml(POLICY).expect("policy parses"));
-    Server::new(engine, subject, RequestContext::default())
+    Server::new(engine, subject, RequestContext::default(), Label::Internal)
 }
 
 fn respond(server: &Server, request: Value) -> Value {

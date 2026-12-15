@@ -42,8 +42,22 @@ impl Label {
         }
     }
 
-    /// Parse a label name; unknown names fail closed to the most restrictive
-    /// level so a typo can never widen access.
+    /// Parse a label name exactly; `None` for anything else.
+    pub fn parse(name: &str) -> Option<Self> {
+        match name {
+            "public" => Some(Self::Public),
+            "internal" => Some(Self::Internal),
+            "sensitive" => Some(Self::Sensitive),
+            "secret" => Some(Self::Secret),
+            _ => None,
+        }
+    }
+
+    /// Parse a label for a **record**; unknown names fail closed to the most
+    /// restrictive level so a typo can never widen access.
+    ///
+    /// Do not use this for a clearance *ceiling*: there the most restrictive
+    /// reading is [`Label::Public`], so use [`Label::parse`] and default low.
     pub fn from_name(name: &str) -> Self {
         match name {
             "public" => Self::Public,

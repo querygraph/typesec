@@ -74,8 +74,9 @@ fn graph_recall_returns_neighborhood_records_through_the_label_gate() {
         .link("ACME", "based_in", "Venice", &venice_id)
         .unwrap();
 
-    // Graph recall at Public: the ACME record is a hit, the Sensitive Venice
-    // record is redacted (visible existence, sealed content).
+    // Graph recall at Public: the ACME record is a hit. The Sensitive Venice
+    // record is not reported at all — it was reached through entities
+    // extracted from its hidden content, so even a redacted hit would leak.
     let (hits, redacted) = vault
         .recall_neighborhood(
             &space,
@@ -90,10 +91,9 @@ fn graph_recall_returns_neighborhood_records_through_the_label_gate() {
         hits.iter()
             .any(|h| h.content.text.contains("Alice works at ACME"))
     );
-    assert_eq!(
-        redacted.len(),
-        1,
-        "the Sensitive neighbor is redacted at Public"
+    assert!(
+        redacted.is_empty(),
+        "the Sensitive neighbor is not surfaced at Public"
     );
 
     // At Sensitive clearance, the neighbor's content comes through.

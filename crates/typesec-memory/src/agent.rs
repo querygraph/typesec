@@ -55,12 +55,28 @@ pub fn memory_bindings() -> Vec<ToolBinding> {
 pub struct MemoryToolRouter<S: MemoryStore> {
     vault: MemoryVault<S>,
     engine: Arc<dyn PolicyEngine>,
+    max_clearance: Label,
 }
 
 impl<S: MemoryStore> MemoryToolRouter<S> {
     /// Build a router over `vault`, minting capabilities through `engine`.
+    /// Recall clearance is capped at [`Label::Internal`] until
+    /// [`with_max_clearance`][Self::with_max_clearance] raises it.
     pub fn new(vault: MemoryVault<S>, engine: Arc<dyn PolicyEngine>) -> Self {
-        Self { vault, engine }
+        Self {
+            vault,
+            engine,
+            max_clearance: Label::Internal,
+        }
+    }
+
+    /// Set the highest clearance a `memory.recall` call may use. The
+    /// `clearance` tool argument is chosen by the model, so it can only lower
+    /// the ceiling below this deployment-set maximum, never raise it.
+    #[must_use]
+    pub fn with_max_clearance(mut self, max_clearance: Label) -> Self {
+        self.max_clearance = max_clearance;
+        self
     }
 
     /// Borrow the underlying vault.
@@ -136,10 +152,14 @@ impl<S: MemoryStore> MemoryToolRouter<S> {
         ctx: &RequestContext,
     ) -> Result<Value, MemoryError> {
         let cap: Capability<CanRead, _> = self.mint(subject, space)?;
-        let ceiling = arg_str(call, "clearance")
-            .ok()
-            .map(Label::from_name)
-            .unwrap_or(Label::Internal);
+        // The model picks `clearance`; it may only narrow the deployment's
+        // maximum. An unrecognized name narrows to `Public`.
+        let ceiling = match arg_str(call, "clearance").ok() {
+            Some(name) => Label::parse(name)
+                .unwrap_or(Label::Public)
+                .min(self.max_clearance),
+            None => self.max_clearance,
+        };
         let query = match arg_str(call, "query").ok() {
             Some(text) if !text.is_empty() => RecallQuery::text(text),
             _ => RecallQuery::all(),

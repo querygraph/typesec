@@ -26,7 +26,9 @@ impl WasmMemoryVault {
     fn new_impl(policy_yaml: &str, format: &str) -> Result<Self, String> {
         let engine: Arc<dyn PolicyEngine> = compile(policy_yaml, format)?;
         Ok(Self {
-            router: MemoryToolRouter::new(MemoryVault::new(InMemoryStore::new()), engine),
+            // The host program, not a model, supplies `clearance`.
+            router: MemoryToolRouter::new(MemoryVault::new(InMemoryStore::new()), engine)
+                .with_max_clearance(typesec_memory::Label::Secret),
         })
     }
 

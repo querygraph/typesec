@@ -78,17 +78,34 @@ impl<'a> RecordVisibility<'a> {
     }
 }
 
+/// Whether records above the ceiling are reported as redacted hits.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum AboveCeiling {
+    /// Report them (id + label only). Safe only when the candidate set was
+    /// chosen without looking at record content (space scans, explicit ids).
+    Report,
+    /// Drop them silently. Required whenever candidates were selected by
+    /// content (text or entity filters, semantic ranking, graph
+    /// neighborhoods): a redacted hit would otherwise answer "does this
+    /// hidden record match X?", an oracle for its content.
+    Suppress,
+}
+
 pub(super) fn split_visible(
     records: impl IntoIterator<Item = StoredRecord>,
     visibility: &RecordVisibility<'_>,
     ceiling: Label,
     limit: Option<usize>,
+    above: AboveCeiling,
 ) -> (Vec<RecalledMemory>, Vec<RedactedHit>) {
     let mut hits = Vec::new();
     let mut redacted = Vec::new();
     for record in records
         .into_iter()
         .filter(|record| visibility.check(record).is_ok())
+        // Suppressed records must not consume result slots either, or the
+        // count of visible hits would leak how many hidden records matched.
+        .filter(|record| above == AboveCeiling::Report || record.label <= ceiling)
         .take(limit.unwrap_or(usize::MAX))
     {
         if record.label <= ceiling {

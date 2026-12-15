@@ -374,11 +374,8 @@ Findings from that review (each fix gets its own commit; struck = fixed):
   (three-valued constraints; Lean `check_deny_antitone`).
 - ~~**[S] DID replay via signature hex case; uncapped lifetime**~~ — fixed; receive-side profile checks via
   `TypeDidGateway::with_profiles`.
-- **[S] Marciana:** `text_contains`/entity filters run over records above the
-  caller's clearance and return redacted hits → content oracle
-  (`vault.rs:387`); `memory.recall` takes its clearance ceiling from the
-  model's tool arguments and `Label::from_name` maps unknown names to
-  `Secret` (fail-open for a ceiling); `consolidate` drops quarantine,
+- **[S] Marciana:** ~~content oracle via redacted hits; model-chosen clearance~~
+  — fixed; `consolidate` drops quarantine,
   purposes and retention; re-invalidation rewrites `invalid_at`;
   process-local `mem-<n>` ids; `forget` swallows store errors.
 - **[S/medium]** JWT unknown-`kid` forces an unthrottled JWKS refetch;

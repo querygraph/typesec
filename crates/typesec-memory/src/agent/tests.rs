@@ -4,6 +4,7 @@ use serde_json::json;
 use std::sync::Arc;
 use typesec_agent::interop::{ToolCallGuard, ToolCallRequest};
 use typesec_core::policy::{RequestContext, SubjectId};
+use typesec_core::resource::Resource;
 
 const POLICY: &str = r#"
 roles:
@@ -160,4 +161,66 @@ fn router_denies_when_engine_denies_mint() {
         )
         .unwrap_err();
     assert!(matches!(err, crate::MemoryError::PolicyDenied { .. }));
+}
+
+/// Regression: the model picks `clearance`, so it must not be able to raise
+/// the ceiling (and an unrecognized name must narrow, not widen to Secret).
+#[test]
+fn model_chosen_clearance_cannot_exceed_the_deployment_maximum() {
+    use crate::record::{MemoryContent, MemoryDraft, Provenance};
+    use typesec_core::policy::{MintOptions, mint_capability_for_id};
+
+    let router = router();
+    let space = MemorySpace::new("user:alice", "profile");
+    let write: Capability<CanWrite, MemorySpace> = mint_capability_for_id(
+        engine().as_ref(),
+        "agent:keeper",
+        space.resource_id(),
+        &MintOptions::default(),
+    )
+    .unwrap();
+    router
+        .vault()
+        .remember(
+            &space,
+            &write,
+            MemoryDraft::new(
+                MemoryKind::Semantic,
+                MemoryContent::text("launch code 0000"),
+                Provenance::Operator,
+            )
+            .with_label(Label::Secret),
+        )
+        .unwrap();
+
+    let ctx = RequestContext::default();
+    for clearance in ["secret", "Internal", "nonsense"] {
+        let result = router
+            .handle(
+                "agent:keeper",
+                &call(
+                    TOOL_RECALL,
+                    json!({"space": "memory/user:alice/profile", "clearance": clearance}),
+                ),
+                &ctx,
+            )
+            .unwrap();
+        assert!(
+            result["hits"].as_array().unwrap().is_empty(),
+            "{clearance}: {result}"
+        );
+    }
+
+    let raised = MemoryToolRouter::new(router.vault, engine()).with_max_clearance(Label::Secret);
+    let result = raised
+        .handle(
+            "agent:keeper",
+            &call(
+                TOOL_RECALL,
+                json!({"space": "memory/user:alice/profile", "clearance": "secret"}),
+            ),
+            &ctx,
+        )
+        .unwrap();
+    assert_eq!(result["hits"].as_array().unwrap().len(), 1);
 }

@@ -97,7 +97,11 @@ system to get it right *in*.
 3. **Recall declares its clearance.** You don't "search memory"; you recall
    *into a context of a stated sensitivity ceiling*. What exceeds the ceiling
    isn't returned in cleartext — it surfaces as redacted metadata, revealable
-   only with the stronger capability.
+   only with the stronger capability. Redacted metadata is reported only when
+   the candidates were chosen without reading content (a space scan or
+   explicit ids); for text, entity, semantic, or graph recall, records above
+   the ceiling are omitted entirely, because "a hidden record matched X" is
+   itself a leak of X.
 4. **The model's hands are gloved.** When the *LLM* wants to remember, recall,
    or forget, those are tool calls — routed through the existing
    `ToolCallGuard`, deny-by-default, in all five dialects. Memory gets no
@@ -171,7 +175,8 @@ impl<S: MemoryStore> MemoryVault<S> {
     /// Read at a declared clearance ceiling L: returns only records whose
     /// label ⊑ L, as SecureValue<L, …> (join-folded). Hotter hits come back
     /// as RedactedHit { id, kind, label, entities } — visible that they
-    /// exist, unreadable without escalation.
+    /// exist, unreadable without escalation — unless the query filters on
+    /// content (text/entity), in which case they are omitted.
     pub fn recall<L: Clearance>(
         &self, space: &MemorySpace,
         cap: &Capability<CanRead, MemorySpace>, query: RecallQuery,

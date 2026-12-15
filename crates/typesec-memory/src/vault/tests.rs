@@ -586,8 +586,9 @@ fn semantic_recall_ranks_through_the_label_gate() {
         .remember(&space, &write, draft("Bob likes tea", Provenance::Operator))
         .unwrap();
 
-    // Internal ceiling: the Venice match is a hit, the Sensitive one is
-    // redacted, and the unrelated record isn't ranked at all.
+    // Internal ceiling: the Venice match is a hit; the Sensitive match is
+    // *not* reported, even as redacted — the index ranked it by its hidden
+    // content, so a redacted hit would be a content oracle.
     let (hits, redacted) = vault
         .recall_semantic(
             &space,
@@ -600,24 +601,44 @@ fn semantic_recall_ranks_through_the_label_gate() {
         .unwrap();
     assert_eq!(hits.len(), 1);
     assert_eq!(hits[0].content.text, "Alice lives in Venice");
-    assert_eq!(redacted.len(), 1);
-    assert_eq!(redacted[0].id, secret_id);
+    assert!(redacted.is_empty(), "no content oracle above the ceiling");
 
-    // Forget prunes the index: the sensitive record stops ranking entirely.
-    vault
-        .forget(&space, &delete, ForgetSelector::Ids(vec![secret_id]))
-        .unwrap();
-    let (_, redacted) = vault
+    // At a Sensitive ceiling both Venice records are hits; Bob's isn't ranked.
+    let (hits, _) = vault
         .recall_semantic(
             &space,
             &read,
             "venice",
             10,
-            Label::Internal,
+            Label::Sensitive,
             &RequestContext::default(),
         )
         .unwrap();
-    assert!(redacted.is_empty(), "forgotten record no longer surfaces");
+    assert_eq!(hits.len(), 2);
+    assert!(hits.iter().any(|hit| hit.id == secret_id));
+
+    // Forget prunes the index: the sensitive record stops ranking entirely.
+    vault
+        .forget(
+            &space,
+            &delete,
+            ForgetSelector::Ids(vec![secret_id.clone()]),
+        )
+        .unwrap();
+    let (hits, _) = vault
+        .recall_semantic(
+            &space,
+            &read,
+            "venice",
+            10,
+            Label::Sensitive,
+            &RequestContext::default(),
+        )
+        .unwrap();
+    assert!(
+        hits.iter().all(|hit| hit.id != secret_id),
+        "forgotten record no longer surfaces"
+    );
 
     // Without an index attached, semantic recall is Unsupported.
     let bare = MemoryVault::new(InMemoryStore::new());
@@ -796,4 +817,45 @@ fn consolidation_batches_all_writes_atomically() {
         .unwrap();
     assert!(public.hits.is_empty());
     assert_eq!(public.redacted.len(), 1);
+}
+
+/// Regression: a text filter over records above the ceiling used to return
+/// them as redacted hits, letting a low-clearance caller test hidden content
+/// one guess at a time.
+#[test]
+fn text_recall_is_not_a_content_oracle_above_the_ceiling() {
+    let vault = vault();
+    let space = MemorySpace::new("user:alice", "oracle");
+    let write: Capability<CanWrite, _> = cap("agent:keeper", &space);
+    let read: Capability<CanRead, _> = cap("agent:keeper", &space);
+    vault
+        .remember(
+            &space,
+            &write,
+            draft("vault PIN is 4821", Provenance::Operator).with_label(Label::Secret),
+        )
+        .unwrap();
+    for guess in ["PIN is 4", "PIN is 0"] {
+        let (hits, redacted) = vault
+            .recall_at(
+                &space,
+                &read,
+                RecallQuery::text(guess),
+                &RequestContext::default(),
+                Label::Public,
+            )
+            .unwrap();
+        assert!(hits.is_empty() && redacted.is_empty(), "{guess}");
+    }
+    // A content-free scan still reports that something above the ceiling exists.
+    let (_, redacted) = vault
+        .recall_at(
+            &space,
+            &read,
+            RecallQuery::all(),
+            &RequestContext::default(),
+            Label::Public,
+        )
+        .unwrap();
+    assert_eq!(redacted.len(), 1);
 }

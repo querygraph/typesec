@@ -17,6 +17,15 @@ by release version, then by the date the logical change landed.
   `lean` CI job that checks the proofs and that the goldens are current.
 - Document the theorem map, trust boundary, and proof-surfaced findings in
   `docs/formal-verification.md`.
+- **Security (Marciana):** recall is no longer a content oracle. Records
+  above the clearance ceiling are reported as redacted hits only for
+  content-free selections (space scans, explicit ids); text, entity,
+  semantic and graph-neighborhood recall omit them, and they no longer use up
+  result slots. The `memory.recall` tool's model-chosen `clearance` can only
+  lower `MemoryToolRouter::with_max_clearance` (default `internal`; an
+  unknown name narrows to `public`), and `typesec memory-serve` gains
+  `--max-clearance`. New `Label::parse`. The Python and wasm gates keep the
+  full range because their host program, not a model, picks the clearance.
 - **Security:** `TypeDidGateway::with_profiles` enforces the offered TypeDID
   profile on receipt — known profile id, mode and transport, policy action,
   required claims, and `max_payload_bytes` — so a peer that skips

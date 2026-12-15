@@ -3,8 +3,9 @@
 //! A thin veneer over `typesec_memory`'s `MemoryToolRouter`: every operation
 //! mints the required capability through the compiled policy engine (audited)
 //! and executes against an in-process vault. Clearance is a string here —
-//! the JSON boundary can't carry a type parameter — mapped fail-closed by
-//! `Label::from_name` (unknown names become `secret`, never wider).
+//! the JSON boundary can't carry a type parameter. The host program (not a
+//! model) chooses it, so the gate allows every label up to `secret`; an
+//! unrecognized name narrows to `public`, never wider.
 
 use std::sync::Arc;
 
@@ -53,10 +54,13 @@ impl MemoryGate {
     fn new(policy_yaml: String, format: Option<&str>) -> PyResult<Self> {
         let format = PolicyFormat::detect(format, &policy_yaml)?;
         let engine = compile_policy(&policy_yaml, format)?;
+        // The clearance argument comes from the host program, not a model,
+        // so the full label range is available to it.
         let router = MemoryToolRouter::new(
             MemoryVault::new(InMemoryStore::new()),
             Arc::new(engine) as Arc<dyn typesec_core::policy::PolicyEngine>,
-        );
+        )
+        .with_max_clearance(typesec_memory::Label::Secret);
         Ok(Self { router })
     }
 

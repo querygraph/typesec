@@ -34,7 +34,7 @@ use crate::label::{Clearance, Label};
 use crate::record::{MemoryContent, MemoryDraft, StoredRecord};
 use crate::space::{MemoryId, MemorySpace};
 use crate::store::MemoryStore;
-use visibility::{RecordVisibility, split_visible};
+use visibility::{AboveCeiling, RecordVisibility, split_visible};
 
 /// A capability-secured memory store.
 ///
@@ -397,7 +397,12 @@ impl<S: MemoryStore> MemoryVault<S> {
             now,
             query.include_quarantined,
         );
-        let (hits, redacted) = split_visible(records, &visibility, ceiling, query.limit);
+        let above = if query.text_contains.is_some() || query.entity.is_some() {
+            AboveCeiling::Suppress
+        } else {
+            AboveCeiling::Report
+        };
+        let (hits, redacted) = split_visible(records, &visibility, ceiling, query.limit, above);
 
         audit(
             "memory:read",
@@ -431,7 +436,8 @@ impl<S: MemoryStore> MemoryVault<S> {
         let now = Utc::now();
         let visibility =
             RecordVisibility::new(space.resource_id(), ctx.purpose.as_deref(), at, now, false);
-        let (hits, redacted) = split_visible(records, &visibility, ceiling, None);
+        let (hits, redacted) =
+            split_visible(records, &visibility, ceiling, None, AboveCeiling::Report);
         audit(
             "memory:read_candidates",
             cap.subject(),
@@ -466,7 +472,8 @@ impl<S: MemoryStore> MemoryVault<S> {
         let now = Utc::now();
         let visibility =
             RecordVisibility::new(space.resource_id(), ctx.purpose.as_deref(), now, now, false);
-        let (hits, redacted) = split_visible(records, &visibility, ceiling, None);
+        let (hits, redacted) =
+            split_visible(records, &visibility, ceiling, None, AboveCeiling::Suppress);
         audit(
             "memory:read_graph",
             cap.subject(),
@@ -505,7 +512,8 @@ impl<S: MemoryStore> MemoryVault<S> {
         let now = Utc::now();
         let visibility =
             RecordVisibility::new(space.resource_id(), ctx.purpose.as_deref(), now, now, false);
-        let (hits, redacted) = split_visible(records, &visibility, ceiling, None);
+        let (hits, redacted) =
+            split_visible(records, &visibility, ceiling, None, AboveCeiling::Suppress);
         audit(
             "memory:read_semantic",
             cap.subject(),
