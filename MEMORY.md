@@ -263,10 +263,11 @@ That paragraph is the normative target. V1 implements provenance-based birth
 quarantine and default exclusion, and the agent tool surface does not expose an
 `include_quarantined` flag. It does not yet expose a `promote` operation or
 require `CanDeclassify` when a direct Rust caller explicitly includes a
-quarantined record. Before hosted service, consolidation must propagate the
-quarantine bit across every source unless an explicit promotion audit proves
-`CanDeclassify`; the future implementation must add compile-fail and runtime
-tests for that rule.
+quarantined record. `MemoryVault::consolidate` propagates the quarantine
+bit from every source to the summary (and likewise narrows its purposes to
+the sources' common purposes and caps its retention at the earliest source
+deadline); lifting it awaits the explicit, `CanDeclassify`-audited `promote`
+operation, which must add compile-fail and runtime tests of its own.
 
 ### 3.5 The knowledge graph on Grust
 

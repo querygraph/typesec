@@ -142,7 +142,9 @@ impl MemoryStore for GrustMemoryStore {
         let mut inner = self.write();
         match inner.records.get_mut(id) {
             Some(record) => {
-                record.invalid_at = Some(at);
+                // Invalidation is bi-temporal history: the first recorded
+                // `invalid_at` stands; a repeat never rewrites it.
+                record.invalid_at.get_or_insert(at);
                 Ok(())
             }
             None => Err(StoreError::Backend(format!("no record {id}"))),

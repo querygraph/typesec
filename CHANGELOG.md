@@ -17,6 +17,14 @@ by release version, then by the date the logical change landed.
   `lean` CI job that checks the proofs and that the goldens are current.
 - Document the theorem map, trust boundary, and proof-surfaced findings in
   `docs/formal-verification.md`.
+- **Security (Marciana):** `MemoryVault::consolidate` no longer launders
+  restrictions. A summary inherits quarantine from any source, is limited to
+  the purposes all restricted sources permit (`DisjointSourcePurposes` when
+  they share none), and expires no later than its earliest source. Supersede
+  and invalidate steps reject already-invalidated records
+  (`AlreadyInvalidated`), and both built-in stores keep the first
+  `invalid_at` instead of rewriting it. `forget` now reports store failures
+  instead of counting them as "not in this space".
 - **Security (Marciana):** recall is no longer a content oracle. Records
   above the clearance ceiling are reported as redacted hits only for
   content-free selections (space scans, explicit ids); text, entity,

@@ -205,6 +205,9 @@ pub trait MemoryStore: Send + Sync {
     fn query(&self, query: &StoreQuery) -> Result<Vec<StoredRecord>, StoreError>;
 
     /// Mark a record invalidated at `at` (bi-temporal supersede).
+    ///
+    /// Must keep an existing `invalid_at`: invalidating an already-invalid
+    /// record is a no-op, never a rewrite of when it stopped being true.
     fn invalidate(&self, id: &MemoryId, at: DateTime<Utc>) -> Result<(), StoreError>;
 
     /// Hard-delete a record's content, leaving a tombstone the store may keep

@@ -63,7 +63,9 @@ impl MemoryStore for InMemoryStore {
 
     fn invalidate(&self, id: &MemoryId, at: DateTime<Utc>) -> Result<(), StoreError> {
         if let Some(record) = self.write().get_mut(id) {
-            record.invalid_at = Some(at);
+            // Invalidation is bi-temporal history: the first recorded
+            // `invalid_at` stands; a repeat never rewrites it.
+            record.invalid_at.get_or_insert(at);
             Ok(())
         } else {
             Err(StoreError::Backend(format!("no record {id}")))

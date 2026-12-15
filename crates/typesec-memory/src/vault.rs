@@ -581,7 +581,7 @@ impl<S: MemoryStore> MemoryVault<S> {
             match step {
                 ConsolidationStep::Invalidate { ids } => {
                     for id in ids {
-                        self.fetch_in_space(space, &id)?;
+                        live_source(self.fetch_in_space(space, &id)?)?;
                         batch.push(crate::store::StoreBatchOp::Invalidate {
                             id: id.clone(),
                             at: now,
@@ -597,7 +597,7 @@ impl<S: MemoryStore> MemoryVault<S> {
                     // every record it supersedes.
                     let sources = superseded
                         .iter()
-                        .map(|id| self.fetch_in_space(space, id))
+                        .map(|id| self.fetch_in_space(space, id).and_then(live_source))
                         .collect::<Result<Vec<_>, _>>()?;
                     let join = sources
                         .iter()
@@ -612,7 +612,8 @@ impl<S: MemoryStore> MemoryVault<S> {
                         report.invalidated.push(id.clone());
                         to_unindex.push(id.clone());
                     }
-                    let record = build_record_with_id_at_and_scope(
+                    let replacement = inherit_source_restrictions(replacement, &sources)?;
+                    let mut record = build_record_with_id_at_and_scope(
                         space,
                         replacement,
                         Some(join),
@@ -620,6 +621,8 @@ impl<S: MemoryStore> MemoryVault<S> {
                         now,
                         governed_source_scope,
                     );
+                    // A summary of untrusted text is still untrusted text.
+                    record.quarantined |= sources.iter().any(|source| source.quarantined);
                     let (id, label, text) = (
                         record.id.clone(),
                         record.label,
@@ -680,8 +683,15 @@ impl<S: MemoryStore> MemoryVault<S> {
 
         let mut forgotten = Vec::new();
         for id in ids {
-            // Only forget records actually in this space.
-            if self.fetch_in_space(space, &id).is_ok() && self.store.tombstone(&id)? {
+            // Only forget records actually in this space. A store failure is
+            // an error, not "not here": a caller asking to erase data must
+            // learn that the erasure did not happen.
+            let in_space = match self.fetch_in_space(space, &id) {
+                Ok(_) => true,
+                Err(MemoryError::NotFound(_)) => false,
+                Err(err) => return Err(err),
+            };
+            if in_space && self.store.tombstone(&id)? {
                 self.unindex_record(&id);
                 forgotten.push(id);
             }
@@ -832,6 +842,47 @@ pub(crate) fn build_record_with_id_at_and_scope(
         draft.purposes,
         draft.content,
     )
+}
+
+/// Consolidation only acts on records that are still valid.
+fn live_source(record: StoredRecord) -> Result<StoredRecord, MemoryError> {
+    if record.invalid_at.is_some() {
+        return Err(MemoryError::AlreadyInvalidated(record.id.to_string()));
+    }
+    Ok(record)
+}
+
+/// A summary may serve no purpose its sources could not, and may outlive
+/// none of them: narrow the replacement's purposes to the intersection of
+/// the sources' restrictions (an empty list means unrestricted) and cap its
+/// retention at the earliest source deadline.
+fn inherit_source_restrictions(
+    mut draft: MemoryDraft,
+    sources: &[StoredRecord],
+) -> Result<MemoryDraft, MemoryError> {
+    let mut allowed: Option<Vec<String>> =
+        (!draft.purposes.is_empty()).then(|| draft.purposes.clone());
+    for source in sources.iter().filter(|source| !source.purposes.is_empty()) {
+        allowed = Some(match allowed {
+            None => source.purposes.clone(),
+            Some(current) => current
+                .into_iter()
+                .filter(|purpose| source.purposes.contains(purpose))
+                .collect(),
+        });
+    }
+    if let Some(mut purposes) = allowed {
+        if purposes.is_empty() {
+            return Err(MemoryError::DisjointSourcePurposes);
+        }
+        purposes.sort();
+        purposes.dedup();
+        draft.purposes = purposes;
+    }
+    if let Some(ceiling) = sources.iter().filter_map(|source| source.expires_at).min() {
+        draft.expires_at = Some(draft.expires_at.map_or(ceiling, |at| at.min(ceiling)));
+    }
+    Ok(draft)
 }
 
 /// Emit one structured audit event for a memory operation.

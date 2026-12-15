@@ -375,9 +375,10 @@ Findings from that review (each fix gets its own commit; struck = fixed):
 - ~~**[S] DID replay via signature hex case; uncapped lifetime**~~ — fixed; receive-side profile checks via
   `TypeDidGateway::with_profiles`.
 - **[S] Marciana:** ~~content oracle via redacted hits; model-chosen clearance~~
-  — fixed; `consolidate` drops quarantine,
-  purposes and retention; re-invalidation rewrites `invalid_at`;
-  process-local `mem-<n>` ids; `forget` swallows store errors.
+  — fixed;
+  ~~`consolidate` drops quarantine, purposes and retention; re-invalidation
+  rewrites `invalid_at`; `forget` swallows store errors~~ — fixed;
+  process-local `mem-<n>` ids.
 - **[S/medium]** JWT unknown-`kid` forces an unthrottled JWKS refetch;
   WorkOS subject interpolated into the URL path unencoded; conversation
   consent mints with default options (purpose dropped, scopes unchecked);

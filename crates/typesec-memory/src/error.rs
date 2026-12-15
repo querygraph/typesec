@@ -54,6 +54,14 @@ pub enum MemoryError {
     /// Selected records did not all match the explicitly required source scope.
     #[error("memory sources do not match the required governed scope")]
     GovernedSourceScopeMismatch,
+    /// Consolidation named a record that is already invalidated; its
+    /// recorded `invalid_at` is history and is not rewritten.
+    #[error("record '{0}' is already invalidated")]
+    AlreadyInvalidated(String),
+    /// The records a summary would supersede share no permitted purpose, so
+    /// no purpose restriction could cover the summary.
+    #[error("consolidation sources share no permitted purpose")]
+    DisjointSourcePurposes,
     /// The backing store failed.
     #[error(transparent)]
     Store(#[from] StoreError),
