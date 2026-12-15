@@ -230,3 +230,105 @@ policies:
         "a duty-only match must not allow; it has no permission semantics"
     );
 }
+
+const CONDITIONAL_PROHIBITIONS: &str = r#"
+policies:
+  - uid: "policy:conditional"
+    type: Set
+    rules:
+      - type: permission
+        assignee: "alice"
+        action: use
+        target: "doc"
+      - type: prohibition
+        assignee: "alice"
+        action: read
+        target: "doc"
+        constraints:
+          - leftOperand: purpose
+            operator: eq
+            rightOperand: "marketing"
+      - type: prohibition
+        assignee: "alice"
+        action: exfiltrate
+        target: "doc"
+        constraints:
+          - leftOperand: region
+            operator: neq
+            rightOperand: "EU"
+"#;
+
+/// Regression for the Lean counterexample `marketing_bypass_by_omission`:
+/// withholding context must never switch a prohibition off.
+#[test]
+fn missing_context_does_not_disable_prohibitions() {
+    let e = OdrlEngine::from_yaml(CONDITIONAL_PROHIBITIONS).unwrap();
+    let empty = ConstraintContext::default();
+    for action in ["read", "ai:exfiltrate"] {
+        let result = e.check_with_context("alice", action, "doc", &empty);
+        assert!(
+            matches!(&result, PolicyResult::Deny(reason) if reason.contains("did not decide")),
+            "{action}: {result:?}"
+        );
+    }
+    // A context that decides the constraint false lifts the prohibition.
+    let analytics = ConstraintContext::default().with_purpose("analytics");
+    assert_eq!(
+        e.check_with_context("alice", "read", "doc", &analytics),
+        PolicyResult::Allow
+    );
+    let eu = ConstraintContext::default().with("region", "EU");
+    assert_eq!(
+        e.check_with_context("alice", "ai:exfiltrate", "doc", &eu),
+        PolicyResult::Allow
+    );
+    // ...and one that decides it true denies, as before.
+    let marketing = ConstraintContext::default().with_purpose("marketing");
+    assert!(matches!(
+        e.check_with_context("alice", "read", "doc", &marketing),
+        PolicyResult::Deny(_)
+    ));
+}
+
+#[test]
+fn missing_context_still_fails_permissions_closed() {
+    let e = engine();
+    let result = e.check_with_context(
+        "agent:summarizer",
+        "read",
+        "customer-data",
+        &ConstraintContext::default(),
+    );
+    assert_ne!(result, PolicyResult::Allow);
+}
+
+const BAD_PROHIBITION_TARGET: &str = r#"
+policies:
+  - uid: "policy:typo"
+    type: Set
+    rules:
+      - type: permission
+        assignee: "alice"
+        action: read
+        target: "docs/*"
+      - type: prohibition
+        assignee: "alice"
+        action: read
+        target: "docs/[secret"
+"#;
+
+#[test]
+fn invalid_target_globs_are_rejected_or_fail_closed() {
+    assert!(OdrlEngine::from_yaml(BAD_PROHIBITION_TARGET).is_err());
+    let doc = crate::model::OdrlDocument::from_yaml(BAD_PROHIBITION_TARGET).unwrap();
+    let e = OdrlEngine::new(doc);
+    assert!(matches!(
+        e.check_with_context(
+            "alice",
+            "read",
+            "docs/public",
+            &ConstraintContext::default()
+        ),
+        PolicyResult::Deny(_)
+    ));
+}

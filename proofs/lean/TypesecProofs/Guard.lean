@@ -84,7 +84,7 @@ theorem end_to_end {Args} (glob : String → String → Bool) (P : Rbac.Policy) 
     ∃ b res, bindings tool = some b ∧ b.resolve args = some res ∧
       (∃ asg ∈ P.assignments, ∃ n ∈ asg.roles, ∃ m r, Rbac.Reaches P n m ∧
         P.lookup m = some r ∧ b.action ∈ r.permissions ∧ ∃ pat ∈ r.resources, glob pat res = true) ∧
-      ¬ Odrl.Applies rules sub b.action res (toCCtx ctx) .prohibition := by
+      ¬ Odrl.Prohibited rules sub b.action res (toCCtx ctx) := by
   obtain ⟨b, hb, -, res, hr, he⟩ := (check_allowed_iff _ _ _ _ _ _).1 h
   simp only [composed, List.map] at he
   obtain ⟨-, hnd⟩ := (denyOverrides_allow_iff _).1 he

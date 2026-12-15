@@ -362,17 +362,16 @@ boundary and proof-surfaced findings in `docs/formal-verification.md`. Keep
 `proofs/lean/golden/` current (`lake exe conformance`) when changing
 `combinator.rs` or the `lattice!` table — CI diffs it.
 
-Open findings from that review (none fixed yet; each gets its own commit):
-- **[S] fail-open transports:** `mcp-gate` forwards lines serde_json can't
+Findings from that review (each fix gets its own commit; struck = fixed):
+- ~~**[S] fail-open transports**~~ — fixed (gate/proxy fail closed). Was: `mcp-gate` forwards lines serde_json can't
   parse (lone surrogates, >128 nesting) and JSON-RPC batch arrays unchecked
   (`mcp_gate.rs:124,138`); `typesec proxy` forwards `Accept-Encoding`, gets
   gzip it can't parse, and passes it through unscrubbed (`proxy.rs:215`);
   OpenAI stream chunks with `"content":""` + `tool_calls` are emitted before
   scrubbing (`proxy/stream.rs:135`); Responses API / legacy `function_call`
   unparsed.
-- **[S] ODRL prohibitions fail open on missing context** (Lean
-  `odrl_not_antitone_in_context`, reproduced in Rust); invalid prohibition
-  target globs degrade to exact match.
+- ~~**[S] ODRL prohibitions fail open on missing context**~~ — fixed
+  (three-valued constraints; Lean `check_deny_antitone`).
 - **[S] DID replay via signature hex case** — replay store keyed on the hex
   string, `hex_decode` accepts uppercase (`did/gateway.rs:289`); no cap on
   sender-chosen `expires_time - created_time`; TypeDID profile limits enforced

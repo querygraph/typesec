@@ -10,7 +10,7 @@ use typesec_core::{
 
 use crate::{
     audit::{ConstraintEval, OdrlAuditEvent, OdrlVerdict},
-    constraint::{ConstraintContext, evaluate},
+    constraint::{ConstraintContext, evaluate_known},
     model::{OdrlDocument, OdrlRuleType},
 };
 use index::{
@@ -74,9 +74,12 @@ impl OdrlEngine {
     }
 
     /// Parse a YAML string and build an engine.
+    /// Parse and load a document, rejecting rule targets that are not valid
+    /// globs (a typo in a prohibition's target must not silently narrow it).
     pub fn from_yaml(yaml: &str) -> Result<Self, String> {
         let doc =
             OdrlDocument::from_yaml(yaml).map_err(|e| format!("ODRL YAML parse error: {e}"))?;
+        index::validate_targets(&doc)?;
         Ok(Self::new(doc))
     }
 
@@ -152,20 +155,36 @@ impl OdrlEngine {
             let constraint_evals: Vec<ConstraintEval> = rule
                 .constraints
                 .iter()
-                .map(|c| ConstraintEval {
-                    operand: c.left_operand.clone(),
-                    passed: evaluate(c, ctx),
+                .map(|c| {
+                    let known = evaluate_known(c, ctx);
+                    ConstraintEval {
+                        operand: c.left_operand.clone(),
+                        passed: known == Some(true),
+                        unknown: known.is_none(),
+                    }
                 })
                 .collect();
 
+            // A permission needs every constraint definitely satisfied. A
+            // prohibition applies unless some constraint is definitely
+            // false: missing context must never switch a prohibition off.
             let all_passed = constraint_evals.iter().all(|e| e.passed);
+            let none_failed = constraint_evals.iter().all(|e| e.passed || e.unknown);
 
             match rule.rule_type {
-                OdrlRuleType::Prohibition if all_passed => {
-                    let reason = format!(
-                        "prohibited by policy '{}' (action '{}' on '{}')",
-                        policy.uid, action, resource
-                    );
+                OdrlRuleType::Prohibition if none_failed => {
+                    let reason = if all_passed {
+                        format!(
+                            "prohibited by policy '{}' (action '{}' on '{}')",
+                            policy.uid, action, resource
+                        )
+                    } else {
+                        format!(
+                            "prohibited by policy '{}' (action '{}' on '{}'; \
+                             the context did not decide its constraints)",
+                            policy.uid, action, resource
+                        )
+                    };
                     if prohibition_match.is_none() {
                         prohibition_match = Some((policy.uid.clone(), reason, constraint_evals));
                     }

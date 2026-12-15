@@ -17,6 +17,15 @@ by release version, then by the date the logical change landed.
   `lean` CI job that checks the proofs and that the goldens are current.
 - Document the theorem map, trust boundary, and proof-surfaced findings in
   `docs/formal-verification.md`.
+- **Security:** ODRL prohibitions no longer fail open on missing context.
+  Constraints are three-valued (`constraint::evaluate_known`): an operand the
+  context cannot decide (missing purpose or custom key, unparseable date)
+  counts as satisfied for a prohibition and unsatisfied for a permission, so
+  omitting `purpose` cannot escape a purpose-conditioned prohibition.
+  `ConstraintEval` gains an `unknown` field. `OdrlEngine::from_yaml` rejects
+  rule targets that are not valid globs; an invalid prohibition target given
+  to `OdrlEngine::new` covers every resource. The Lean model now proves the
+  engine never allows more when context is withheld.
 - **Security:** `typesec proxy` no longer passes tool calls through
   unscrubbed. On enforced paths it requests `Accept-Encoding: identity` and
   rejects (502) encoded or non-JSON success bodies instead of forwarding them;

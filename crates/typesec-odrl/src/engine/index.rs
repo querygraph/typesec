@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use tracing::warn;
 use typesec_core::glob::GlobPattern;
 
-use crate::model::{OdrlDocument, RuleAction};
+use crate::model::{OdrlDocument, OdrlRuleType, RuleAction};
 
 pub(super) type ActionRuleIndex = HashMap<String, Vec<RuleRef>>;
 pub(super) type RuleIndex = HashMap<String, ActionRuleIndex>;
@@ -28,13 +28,19 @@ pub(super) struct CompiledTarget {
 }
 
 impl CompiledTarget {
-    fn compile(target: &str) -> Self {
+    fn compile(target: &str, rule_type: OdrlRuleType) -> Self {
         // Strip `"asset:"` so `asset:foo` globs as `foo`.
         let stripped = target.strip_prefix("asset:").unwrap_or(target);
-        // A malformed glob never glob-matches (preserving prior behavior), but log
-        // it at load so a typo'd target surfaces instead of silently denying.
+        // `OdrlEngine::from_yaml` rejects malformed globs. Built directly via
+        // `OdrlEngine::new`, a malformed *permission* target never
+        // glob-matches, while a malformed *prohibition* target matches every
+        // resource: a typo may widen a prohibition but never narrow it.
         let pattern = match GlobPattern::compile(stripped, "target") {
             Ok(pattern) => Some(pattern),
+            Err(err) if rule_type == OdrlRuleType::Prohibition => {
+                warn!(target, %err, "ODRL prohibition target is not a valid glob; it matches every resource");
+                Some(GlobPattern::Any)
+            }
             Err(err) => {
                 warn!(target, %err, "ODRL target is not a valid glob; it will never match");
                 None
@@ -54,6 +60,18 @@ impl CompiledTarget {
     }
 }
 
+/// Reject any rule whose target is not a valid glob.
+pub(super) fn validate_targets(doc: &OdrlDocument) -> Result<(), String> {
+    for policy in &doc.policies {
+        for rule in &policy.rules {
+            let stripped = rule.target.strip_prefix("asset:").unwrap_or(&rule.target);
+            GlobPattern::compile(stripped, "target")
+                .map_err(|err| format!("policy '{}': {err}", policy.uid))?;
+        }
+    }
+    Ok(())
+}
+
 /// Compile every rule's target once, indexed by `(policy_index, rule_index)`.
 pub(super) fn compile_targets(doc: &OdrlDocument) -> CompiledTargets {
     doc.policies
@@ -62,7 +80,7 @@ pub(super) fn compile_targets(doc: &OdrlDocument) -> CompiledTargets {
             policy
                 .rules
                 .iter()
-                .map(|rule| CompiledTarget::compile(&rule.target))
+                .map(|rule| CompiledTarget::compile(&rule.target, rule.rule_type))
                 .collect()
         })
         .collect()

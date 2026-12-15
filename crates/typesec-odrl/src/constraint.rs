@@ -57,10 +57,25 @@ impl From<&RequestContext> for ConstraintContext {
     }
 }
 
-/// Evaluate a single ODRL constraint against a context.
+/// Evaluate a constraint to a definite truth value.
 ///
-/// Returns `true` if the constraint is satisfied, `false` otherwise.
+/// Returns `false` both when the constraint is false and when it cannot be
+/// decided (missing operand, unparseable date). That is the right reading for
+/// a **permission** only; use [`evaluate_known`] wherever the distinction
+/// matters.
 pub fn evaluate(constraint: &OdrlConstraint, ctx: &ConstraintContext) -> bool {
+    evaluate_known(constraint, ctx) == Some(true)
+}
+
+/// Three-valued constraint evaluation: `Some(true)`/`Some(false)` when the
+/// context decides the constraint, `None` when it cannot (the left operand is
+/// missing from the context, the right operand is not a valid date, or the
+/// operator does not apply to the operand).
+///
+/// The engine treats `None` as *not satisfied* for permissions and as
+/// *satisfied* for prohibitions, so withholding context can never turn a
+/// prohibition off.
+pub fn evaluate_known(constraint: &OdrlConstraint, ctx: &ConstraintContext) -> Option<bool> {
     debug!(
         left = %constraint.left_operand,
         op = ?constraint.operator,
@@ -69,7 +84,14 @@ pub fn evaluate(constraint: &OdrlConstraint, ctx: &ConstraintContext) -> bool {
     );
 
     match &constraint.left_operand {
-        ConstraintOperand::Purpose => evaluate_purpose(constraint, ctx),
+        ConstraintOperand::Purpose => {
+            let actual = ctx.purpose.as_deref()?;
+            Some(evaluate_string_op(
+                &constraint.operator,
+                actual,
+                &constraint.right_operand,
+            ))
+        }
         ConstraintOperand::DateTime => evaluate_datetime(constraint, ctx),
         ConstraintOperand::Count => evaluate_custom_operand("count", constraint, ctx),
         ConstraintOperand::Custom(name) => evaluate_custom_operand(name, constraint, ctx),
@@ -80,24 +102,19 @@ fn evaluate_custom_operand(
     operand: &str,
     constraint: &OdrlConstraint,
     ctx: &ConstraintContext,
-) -> bool {
-    if let Some(val) = ctx.custom.get(operand) {
-        evaluate_string_op(&constraint.operator, val, &constraint.right_operand)
-    } else {
-        debug!("unknown constraint left operand '{operand}' — failing closed");
-        false
-    }
-}
-
-fn evaluate_purpose(constraint: &OdrlConstraint, ctx: &ConstraintContext) -> bool {
-    let actual = match ctx.purpose.as_deref() {
-        Some(p) => p,
-        None => return false,
+) -> Option<bool> {
+    let Some(val) = ctx.custom.get(operand) else {
+        debug!("constraint left operand '{operand}' is not in the context — unknown");
+        return None;
     };
-    evaluate_string_op(&constraint.operator, actual, &constraint.right_operand)
+    Some(evaluate_string_op(
+        &constraint.operator,
+        val,
+        &constraint.right_operand,
+    ))
 }
 
-fn evaluate_datetime(constraint: &OdrlConstraint, ctx: &ConstraintContext) -> bool {
+fn evaluate_datetime(constraint: &OdrlConstraint, ctx: &ConstraintContext) -> Option<bool> {
     let now = ctx.effective_now();
 
     let rhs = match constraint.right_operand.parse::<DateTime<Utc>>() {
@@ -107,19 +124,19 @@ fn evaluate_datetime(constraint: &OdrlConstraint, ctx: &ConstraintContext) -> bo
                 "could not parse dateTime '{}': {e}",
                 constraint.right_operand
             );
-            return false;
+            return None;
         }
     };
 
-    match constraint.operator {
+    Some(match constraint.operator {
         ConstraintOperator::Lt => now < rhs,
         ConstraintOperator::Lteq => now <= rhs,
         ConstraintOperator::Gt => now > rhs,
         ConstraintOperator::Gteq => now >= rhs,
         ConstraintOperator::Eq => now == rhs,
         ConstraintOperator::Neq => now != rhs,
-        ConstraintOperator::IsPartOf => false, // doesn't apply to dates
-    }
+        ConstraintOperator::IsPartOf => return None, // doesn't apply to dates
+    })
 }
 
 fn evaluate_string_op(op: &ConstraintOperator, actual: &str, expected: &str) -> bool {

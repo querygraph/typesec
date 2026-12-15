@@ -57,6 +57,10 @@ pub struct ConstraintEval {
     pub operand: ConstraintOperand,
     /// Whether it passed.
     pub passed: bool,
+    /// The context could not decide this constraint (missing operand,
+    /// unparseable date). Counts as failed for a permission and as satisfied
+    /// for a prohibition.
+    pub unknown: bool,
 }
 
 impl OdrlAuditEvent {
