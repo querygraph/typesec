@@ -1,0 +1,9 @@
+; The browser demo: index.html + app.mjs over ../js (the wasm_of_ocaml build
+; and typesec_wasm.mjs). Build and serve (see oxcaml/README.md):
+;   TYPESEC_WASM=1 opam exec --switch 5.4.0+ox -- dune build @wasm/web/site
+;   python3 -m http.server -d _build/default/wasm 8000   # open /web/
+(alias
+ (name site)
+ (enabled_if (= %{env:TYPESEC_WASM=0} 1))
+ (deps index.html app.mjs ../js/typesec_wasm.mjs ../js/typesec_wasm_js.bc.wasm.js
+  (glob_files ../js/typesec_wasm_js.bc.wasm.assets/*)))

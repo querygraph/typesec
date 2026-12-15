@@ -7,6 +7,16 @@ by release version, then by the date the logical change landed.
 
 ### 2026-12-14
 
+- Add a browser demo over the OxCaml `.wasm` (`oxcaml/wasm/web/`, built
+  with `dune build @wasm/web/site`).
+  - What it offers: policy decisions, tool-call guarding in all five
+    dialects, and a capability-secured memory vault, all computed in the
+    page.
+  - Supporting changes: `typesec_wasm.mjs`'s `load()` adds the module as a
+    classic `<script>` in a browser. In a browser, memory record ids come
+    from a generator seeded by `crypto.getRandomValues`, because there is
+    no `/dev/urandom`.
+
 - Port every Rust example to OxCaml (`oxcaml/examples/`).
   - Each example's output equals the Rust example's stdout with tracing
     lines removed. `dune test` checks this against `examples/expected/`,

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TypeSec in the browser (OxCaml → WebAssembly)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%232f5bd3%22/%3E%3Cpath d=%22M5 7V5.5a3 3 0 0 1 6 0V7%22 fill=%22none%22 stroke=%22white%22 stroke-width=%221.5%22/%3E%3Crect x=%224%22 y=%227%22 width=%228%22 height=%226%22 rx=%221%22 fill=%22white%22/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e3e2dc;
+    --accent: #2f5bd3; --allow: #1f7a4d; --allow-bg: #e7f4ec; --deny: #b3261e; --deny-bg: #fbeae8;
+    --code-bg: #f1f0ec; --radius: 10px;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151514; --panel: #1e1e1c; --ink: #ecebe6; --muted: #9a998f; --line: #33332f;
+      --accent: #7a9cff; --allow: #6fd19c; --allow-bg: #1c3127; --deny: #ff8a80; --deny-bg: #3a201e;
+      --code-bg: #262623;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.45; }
+  header { max-width: 1180px; margin: 0 auto; padding: 28px 24px 8px; }
+  header h1 { font-size: 1.45rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); max-width: 72ch; }
+  #status { display: inline-block; margin-top: 10px; font-size: 0.85rem; color: var(--muted); }
+  #status.ready { color: var(--allow); }
+  #status.failed { color: var(--deny); }
+  main { max-width: 1180px; margin: 0 auto; padding: 16px 24px 48px;
+         display: grid; grid-template-columns: minmax(320px, 0.9fr) 1.1fr; gap: 18px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+  section h2 { font-size: 1rem; margin: 0 0 2px; }
+  section > p.hint { margin: 0 0 12px; color: var(--muted); font-size: 0.88rem; }
+  .policy { grid-row: span 3; position: sticky; top: 16px; }
+  label { display: block; font-size: 0.8rem; color: var(--muted); margin: 10px 0 4px; }
+  input, select, textarea, button { font: inherit; color: inherit; }
+  input, select, textarea { width: 100%; background: var(--bg); border: 1px solid var(--line);
+                            border-radius: 7px; padding: 7px 9px; }
+  textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; resize: vertical; }
+  #policy { min-height: 430px; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .row { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+  button { border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 7px;
+           padding: 7px 14px; cursor: pointer; }
+  button.secondary { background: transparent; color: var(--accent); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .out { margin-top: 12px; display: grid; gap: 8px; }
+  .verdict { border-radius: 8px; padding: 9px 12px; font-size: 0.9rem; border: 1px solid transparent; }
+  .verdict.allow { background: var(--allow-bg); border-color: color-mix(in srgb, var(--allow) 35%, transparent); }
+  .verdict.deny { background: var(--deny-bg); border-color: color-mix(in srgb, var(--deny) 35%, transparent); }
+  .verdict b { font-weight: 650; }
+  .verdict.allow b { color: var(--allow); }
+  .verdict.deny b { color: var(--deny); }
+  .meta { color: var(--muted); font-size: 0.82rem; word-break: break-word; }
+  .verdict .meta { margin-top: 2px; }
+  .error { color: var(--deny); font-size: 0.88rem; white-space: pre-wrap; word-break: break-word; }
+  details { margin-top: 4px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 0.8rem; }
+  pre { background: var(--code-bg); border-radius: 7px; padding: 8px 10px; margin: 6px 0 0;
+        font-size: 0.75rem; overflow: auto; max-height: 220px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; }
+  .mem-item { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; }
+  .mem-item button { padding: 2px 9px; font-size: 0.8rem; }
+  .tag { font-size: 0.72rem; border: 1px solid var(--line); border-radius: 99px; padding: 1px 7px; color: var(--muted); }
+  footer { max-width: 1180px; margin: 0 auto; padding: 0 24px 32px; color: var(--muted); font-size: 0.8rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>TypeSec in the browser</h1>
+  <p>Policy decisions, tool-call guarding and capability-secured memory, computed locally by the
+     OxCaml port of TypeSec compiled to WebAssembly with <code>wasm_of_ocaml</code>.
+     Nothing leaves this page.</p>
+  <span id="status">Loading the WebAssembly module…</span>
+</header>
+
+<main>
+  <section class="policy">
+    <h2>Policy</h2>
+    <p class="hint">Every panel compiles this policy. RBAC and ODRL are supported, as in the Rust
+       <code>typesec-wasm</code> crate.</p>
+    <div class="row">
+      <div><label for="preset">Example</label>
+        <select id="preset">
+          <option value="rbac">RBAC roles</option>
+          <option value="odrl">ODRL purposes</option>
+        </select></div>
+      <div><label for="format">Format</label>
+        <select id="format"><option value="rbac">rbac</option><option value="odrl">odrl</option></select></div>
+    </div>
+    <label for="policy">Policy YAML</label>
+    <textarea id="policy" spellcheck="false"></textarea>
+    <div class="out" id="policy-out"></div>
+  </section>
+
+  <section>
+    <h2>Check a decision</h2>
+    <p class="hint">Can this subject perform this action on this resource? (<code>WasmGate.check</code>)</p>
+    <div class="row">
+      <div><label for="g-subject">Subject</label><input id="g-subject"></div>
+      <div><label for="g-action">Action</label><input id="g-action"></div>
+    </div>
+    <div class="row">
+      <div><label for="g-resource">Resource</label><input id="g-resource"></div>
+      <div><label for="g-purpose">Purpose (optional)</label><input id="g-purpose"></div>
+    </div>
+    <div class="actions"><button id="g-check">Check</button></div>
+    <div class="out" id="g-out"></div>
+  </section>
+
+  <section>
+    <h2>Guard a model's tool calls</h2>
+    <p class="hint">Paste a model response; each tool call is allowed or denied by policy. Tools without a
+       binding are denied by default. (<code>WasmToolGate.guard_json</code>)</p>
+    <div class="row">
+      <div><label for="t-subject">Agent (subject)</label><input id="t-subject"></div>
+      <div><label for="t-dialect">Dialect</label>
+        <select id="t-dialect">
+          <option>openai</option><option>anthropic</option><option>langchain</option>
+          <option>pydantic-ai</option><option>mcp</option>
+        </select></div>
+      <div><label for="t-purpose">Purpose (optional)</label><input id="t-purpose"></div>
+    </div>
+    <label for="t-bindings">Tool bindings (tool → action and resource)</label>
+    <textarea id="t-bindings" rows="7" spellcheck="false"></textarea>
+    <label for="t-payload">Model output</label>
+    <textarea id="t-payload" rows="9" spellcheck="false"></textarea>
+    <div class="actions"><button id="t-guard">Guard tool calls</button></div>
+    <div class="out" id="t-out"></div>
+  </section>
+
+  <section>
+    <h2>Capability-secured memory</h2>
+    <p class="hint">An in-memory Marciana vault: every remember, recall and forget is authorized by the
+       policy, and recall at a lower clearance redacts the text.
+       (<code>WasmMemoryVault</code>; the bundled example grants <code>agent:js</code> on
+       <code>memory/**</code>.)</p>
+    <div class="row">
+      <div><label for="m-subject">Agent (subject)</label><input id="m-subject" value="agent:js"></div>
+      <div><label for="m-space">Space</label><input id="m-space" value="memory/alice/profile"></div>
+    </div>
+    <div class="row">
+      <div><label for="m-text">Text to remember</label><input id="m-text" value="Alice prefers espresso"></div>
+      <div><label for="m-kind">Kind</label>
+        <select id="m-kind"><option>semantic</option><option>episodic</option>
+          <option>procedural</option><option>profile</option></select></div>
+    </div>
+    <div class="row">
+      <div><label for="m-clearance">Recall clearance</label>
+        <select id="m-clearance"><option value="">(agent's own)</option><option>public</option>
+          <option>internal</option><option>sensitive</option><option>secret</option></select></div>
+      <div><label for="m-query">Recall query (optional)</label><input id="m-query"></div>
+    </div>
+    <div class="actions">
+      <button id="m-remember">Remember</button>
+      <button id="m-recall" class="secondary">Recall</button>
+    </div>
+    <div class="out" id="m-out"></div>
+  </section>
+</main>
+
+<footer>
+  Source: <code>oxcaml/wasm/</code> in the TypeSec repository. The same code is tested against the
+  Rust <code>typesec-wasm</code> crate (0 differences).
+</footer>
+
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>

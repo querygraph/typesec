@@ -18,11 +18,20 @@ type id = string
 
 let counter = Atomic.make 0
 
-(* 8 bytes from the OS random source. An id that might collide with a stored
-   record is never minted: an unreadable source raises, as Rust panics. *)
+(* 8 bytes from the OS random source. In a browser (the wasm/js build) there
+   is no /dev/urandom; there the bytes come from a generator seeded by
+   [Random.State.make_self_init], which the js_of_ocaml / wasm_of_ocaml
+   runtime seeds from crypto.getRandomValues, as Rust's getrandom uses it.
+   Natively an unreadable source raises, as Rust panics, so an id that might
+   collide with a stored record is never minted. *)
+let browser_random = lazy (Random.State.make_self_init ())
+
 let random64 () =
-  let ic = open_in_bin "/dev/urandom" in
-  Fun.protect ~finally:(fun () -> close_in_noerr ic) (fun () -> really_input_string ic 8)
+  match open_in_bin "/dev/urandom" with
+  | ic -> Fun.protect ~finally:(fun () -> close_in_noerr ic) (fun () -> really_input_string ic 8)
+  | exception Sys_error _ when (match Sys.backend_type with Sys.Other _ -> true | _ -> false) ->
+      let st = Lazy.force browser_random in
+      String.init 8 (fun _ -> Char.chr (Random.State.int st 256))
 
 (* `mem-<micros:016x><counter:08x><random:016x>`: roughly time-ordered,
    strictly ordered within a process, separated across processes. *)

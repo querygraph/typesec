@@ -167,10 +167,6 @@ that did, and all four are fixed:
 The crypto, DID and JWT libraries are not linked into the wasm build, and
 they still assume 63-bit ints.
 
-One caveat: memory record ids read `/dev/urandom`. Node provides it to the
-compiled module, but a browser does not (Rust uses the JS `getrandom`
-backend).
-
 ## Examples
 
 `examples/` ports every Rust example in `../examples/`, one directory each.
@@ -209,6 +205,27 @@ perform it.
 `odrl_agent` uses a policy window that ends on 2027-01-01, as the Rust
 example does. From that date its first scenario is denied, so both examples
 need a new date.
+
+## The browser demo
+
+`wasm/web/` is a single page over the compiled `.wasm`. It loads a policy
+(RBAC or ODRL) and then offers:
+- **Decisions:** a subject, action and resource check (`WasmGate`).
+- **Tool calls:** guarding in all five dialects (`WasmToolGate`).
+- **Memory:** an in-memory vault with remember, recall at a chosen
+  clearance and forget (`WasmMemoryVault`).
+
+Everything runs locally:
+
+```bash
+export PATH=$HOME/.local/opt/binaryen-version_134.a/bin:$PATH
+TYPESEC_WASM=1 opam exec --switch 5.4.0+ox -- dune build @wasm/web/site
+python3 -m http.server -b 127.0.0.1 -d _build/default/wasm 8000   # open http://127.0.0.1:8000/web/
+```
+
+In a browser there is no `/dev/urandom`, so memory record ids come from a
+generator seeded by `crypto.getRandomValues`, through the js/wasm runtime's
+`Random.self_init`.
 
 The Rust workspace stays in the repository as the reference implementation,
 which the differential harnesses compare against.

@@ -68,10 +68,24 @@ export class WasmMemoryVault extends Handle {
 
 // Load the compiled module (js_of_ocaml output runs synchronously;
 // wasm_of_ocaml output instantiates asynchronously), then return the classes.
+// In a browser it is added as a classic <script>: the wasm loader finds its
+// .assets directory through document.currentScript, which modules lack.
 export async function load(path) {
-  await import(path);
+  if (globalThis.typesecWasmCall === undefined) {
+    if (typeof document !== "undefined") {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = new URL(path, document.baseURI).href;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error(`could not load ${path}`));
+        document.head.append(script);
+      });
+    } else {
+      await import(path);
+    }
+  }
   for (let i = 0; globalThis.typesecWasmCall === undefined; i++) {
-    if (i > 1000) throw new Error("typesec wasm module did not initialise");
+    if (i > 2000) throw new Error("typesec wasm module did not initialise");
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
   return { WasmGate, WasmToolGate, WasmMemoryVault };
