@@ -145,6 +145,14 @@ by release version, then by the date the logical change landed.
   Rewrite `oxcaml/README.md` as the crate map and verification record of
   the full port. `typesec-wasm` is the one crate not ported: it needs
   `wasm_of_ocaml`, which is not installed on the OxCaml switch.
+- Fix two OxCaml parser messages found by the wasm differential:
+  - JSON input that ends right after `[` now reports "EOF while parsing a
+    list", and input that ends after a comma in an object reports "EOF
+    while parsing a value", as serde_json does.
+  - A YAML document with no content (empty, comments only, or a bare
+    `---`) is read as an empty mapping, as serde_norway reads it. It now
+    fails with "missing field `roles`" or "missing field `policies`" at
+    the end of the input.
 - **Security (breaking): `Secret` is now strictly stronger than
   `Sensitive`.**
   - New permission `CanReadSecret` (`read_secret`). It implies

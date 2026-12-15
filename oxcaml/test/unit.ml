@@ -89,6 +89,9 @@ let json () =
   eq "json escapes" str (r {|"\u0001\né"|}) "\"\\u0001\\né\"";
   eq "json lone surrogate" str (r {|"\ud800"|}) "error: unexpected end of hex escape at line 1 column 8";
   eq "json trailing comma" str (r "[1,]") "error: trailing comma at line 1 column 4";
+  eq "json EOF after [" str (r "[") "error: EOF while parsing a list at line 1 column 1";
+  eq "json EOF after object comma" str (r {|{"a":1,|}) "error: EOF while parsing a value at line 1 column 7";
+  eq "json EOF after {" str (r "{") "error: EOF while parsing an object at line 1 column 1";
   (* serde_json's default float parser is not correctly rounded; these are
      its outputs (serde_json 1.0.157), which the port must reproduce *)
   eq "json serde long integer" str (r "123456789012345678901234") "1.2345678901234567e+23";

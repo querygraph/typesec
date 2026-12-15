@@ -318,7 +318,14 @@ let parse (src : string) : (node, string) result =
     let rest = ref lines in
     let root = block rest 0 in
     (match !rest with [] -> () | l :: _ -> fail "did not find expected <document end> at line %d" l.no);
-    root
+    (* A document with no content: serde_norway reports against the end of
+       the input, so the empty root carries that position. *)
+    if root.v = Null_node && lines = [] then begin
+      let line = ref 1 and col = ref 1 in
+      String.iter (fun c -> if c = '\n' then (incr line; col := 1) else incr col) src;
+      { root with line = !line; col = !col }
+    end
+    else root
   with
   | node -> Ok node
   | exception Error msg -> Error msg

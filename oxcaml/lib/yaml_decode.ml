@@ -64,6 +64,9 @@ let fields ~path ~(what : string) (n : node) : (string * node) list =
       let rec dup = function [] -> () | (k, _) :: rest -> if List.mem_assoc k rest then fail_at ~path n (Printf.sprintf "duplicate field `%s`" k) else dup rest in
       dup fs;
       fs
+  (* serde_norway reads a document with no content as an empty mapping
+     (only the root can be an absent value; `~` is a scalar). *)
+  | Null_node when path = "" -> []
   | _ -> fail_at ~path n (Printf.sprintf "invalid type: %s, expected struct %s" (describe n) what)
 
 (* serde_norway hands a String field the raw text of any scalar, null-like

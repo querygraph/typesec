@@ -338,6 +338,7 @@ let rec parse_value r depth =
       bump r;
       skip_ws r;
       if peek r = Some ']' then (bump r; Array [])
+      else if peek r = None then error r "EOF while parsing a list"
       else begin
         let items = ref [ parse_value r (depth + 1) ] in
         let rec more () =
@@ -382,6 +383,7 @@ let rec parse_value r depth =
               bump r;
               skip_ws r;
               if peek r = Some '}' then peek_error r "trailing comma";
+              if peek r = None then error r "EOF while parsing a value";
               member ()
           | Some '}' -> bump r
           | Some _ -> peek_error r "expected `,` or `}`"
