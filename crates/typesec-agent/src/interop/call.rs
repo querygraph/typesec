@@ -193,6 +193,12 @@ impl ToolBinding {
                     self.tool_name
                 ));
             };
+            if let Err(why) = check_path_value(value) {
+                return Err(format!(
+                    "tool '{}' argument '{arg}' value '{value}' {why}",
+                    self.tool_name
+                ));
+            }
             if !glob.matches(value) {
                 return Err(format!(
                     "tool '{}' argument '{arg}' value '{value}' does not match the allowed pattern",
@@ -214,18 +220,51 @@ impl ToolBinding {
     pub(crate) fn resolve_resource(&self, arguments: &Value) -> Result<String, String> {
         match &self.resource_arg {
             None => Ok(self.resource.clone()),
-            Some(arg) => arguments
-                .get(arg)
-                .and_then(Value::as_str)
-                .map(str::to_owned)
-                .ok_or_else(|| {
+            Some(arg) => {
+                let value = arguments.get(arg).and_then(Value::as_str).ok_or_else(|| {
                     format!(
                         "tool '{}' requires string argument '{arg}' to name the resource",
                         self.tool_name
                     )
-                }),
+                })?;
+                check_path_value(value).map_err(|why| {
+                    format!(
+                        "tool '{}' resource argument '{arg}' value '{value}' {why}",
+                        self.tool_name
+                    )
+                })?;
+                Ok(value.to_owned())
+            }
         }
     }
+}
+
+/// Refuse argument values that a tool could resolve to a different path than
+/// the one the policy glob matched: `code/../secrets` matches `code/*` as a
+/// string, but names `secrets`. Values are refused, not normalized, because
+/// the tool (not the guard) interprets them.
+fn check_path_value(value: &str) -> Result<(), &'static str> {
+    if value.chars().any(|c| c == '\\' || c.is_control()) {
+        return Err("contains a backslash or control character");
+    }
+    // A URL's `scheme://` is the one place an empty segment is expected.
+    let path = match value.split_once("://") {
+        Some((scheme, rest))
+            if scheme.starts_with(|c: char| c.is_ascii_alphabetic())
+                && scheme
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.')) =>
+        {
+            rest
+        }
+        _ => value,
+    };
+    if path.split('/').enumerate().any(|(index, segment)| {
+        segment == "." || segment == ".." || (segment.is_empty() && index > 0)
+    }) {
+        return Err("contains an empty, '.' or '..' path segment");
+    }
+    Ok(())
 }
 
 /// The guard's verdict on one tool call.
@@ -293,3 +332,6 @@ impl GuardedToolCall {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

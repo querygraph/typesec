@@ -17,6 +17,12 @@ by release version, then by the date the logical change landed.
   `lean` CI job that checks the proofs and that the goldens are current.
 - Document the theorem map, trust boundary, and proof-surfaced findings in
   `docs/formal-verification.md`.
+- **Security:** `ToolCallGuard` refuses argument-derived resources and
+  glob-constrained argument values that contain `.`, `..` or empty path
+  segments, backslashes, or control characters. For example,
+  `code/../secrets` used to match `code/*` as a string. A URL's `scheme://`
+  is still accepted. Values are refused rather than normalized, because the
+  tool, not the guard, interprets them.
 - **Security:** conversation consent now asks the policy engine about every
   requested scope, not just `delegate`, so `Conversation::covers` never
   vouches for a scope the policy did not approve. The declared purpose is
