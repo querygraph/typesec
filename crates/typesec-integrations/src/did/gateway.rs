@@ -7,11 +7,11 @@ use serde::{Deserialize, Serialize};
 use typesec_core::{SecureValue, resource::GenericResource, secure_value::Secret};
 
 use super::auth::DID_ENVELOPE_AUTH_V2;
-use super::crypto::{hex_decode, unix_time};
+use super::crypto::{hex_decode, is_canonical_hex, unix_time};
 use super::document::DidResolver;
 use super::envelope::{
-    DidEnvelope, DidMessageBody, DidMessageReference, PROMPT_MESSAGE_TYPE, REPLY_MESSAGE_TYPE,
-    TYPEDID_MESSAGE_TYPE,
+    DidEnvelope, DidMessageBody, DidMessageReference, ENVELOPE_LIFETIME_SECS, PROMPT_MESSAGE_TYPE,
+    REPLY_MESSAGE_TYPE, TYPEDID_MESSAGE_TYPE,
 };
 use super::error::DidError;
 use super::identifier::Did;
@@ -322,6 +322,23 @@ impl DidMessageGateway {
         }
         if !envelope.to.iter().any(|did| did == &self.recipient) {
             return Err(DidError::WrongRecipient(self.recipient.to_string()));
+        }
+        // Hex decoding is case-insensitive, so a re-cased signature would
+        // verify yet present a fresh replay key and message reference.
+        // Only the canonical lowercase encoding is accepted.
+        if !is_canonical_hex(&envelope.signature)
+            || !is_canonical_hex(&envelope.nonce)
+            || !is_canonical_hex(&envelope.ciphertext)
+        {
+            return Err(DidError::InvalidHex);
+        }
+        // The sender chooses `expires_time`; bound it so a signed envelope
+        // cannot stay replayable (and pinned in the replay store) forever.
+        if envelope.expires_time.saturating_sub(envelope.created_time) > ENVELOPE_LIFETIME_SECS {
+            return Err(DidError::LifetimeTooLong {
+                created: envelope.created_time,
+                expires: envelope.expires_time,
+            });
         }
         let now = unix_time();
         let effective_expires_at = envelope.effective_expires_at();

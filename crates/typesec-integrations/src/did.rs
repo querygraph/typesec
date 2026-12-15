@@ -30,7 +30,9 @@ mod typedid;
 pub use auth::DID_ENVELOPE_AUTH_V2;
 pub use context::VerifiedTypeDidContext;
 pub use document::{DidDocument, DidResolver, DidService, StaticDidResolver, VerificationMethod};
-pub use envelope::{DidEnvelope, DidMessageBody, DidMessageReference, DidReplyBinding};
+pub use envelope::{
+    DidEnvelope, DidMessageBody, DidMessageReference, DidReplyBinding, ENVELOPE_LIFETIME_SECS,
+};
 pub use error::DidError;
 pub use gateway::{
     DidMessageGateway, TypeDidAttestation, TypeDidGateway, VerifiedDidPrompt,

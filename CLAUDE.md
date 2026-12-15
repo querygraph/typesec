@@ -372,9 +372,7 @@ Findings from that review (each fix gets its own commit; struck = fixed):
   unparsed.
 - ~~**[S] ODRL prohibitions fail open on missing context**~~ — fixed
   (three-valued constraints; Lean `check_deny_antitone`).
-- **[S] DID replay via signature hex case** — replay store keyed on the hex
-  string, `hex_decode` accepts uppercase (`did/gateway.rs:289`); no cap on
-  sender-chosen `expires_time - created_time`; TypeDID profile limits enforced
+- ~~**[S] DID replay via signature hex case; uncapped lifetime**~~ — fixed; TypeDID profile limits enforced
   only in `wrap`, not on receive.
 - **[S] Marciana:** `text_contains`/entity filters run over records above the
   caller's clearance and return redacted hits → content oracle

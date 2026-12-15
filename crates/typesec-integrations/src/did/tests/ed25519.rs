@@ -344,3 +344,36 @@ fn ed25519_keystore_rotation_error_paths() {
         Err(DidError::MissingKeyVersion { .. })
     ));
 }
+
+#[test]
+fn ed25519_rejects_recased_signature_replay() {
+    // Hex decoding is case-insensitive: an uppercased signature verifies but
+    // used to present a fresh replay key, so the envelope could be replayed.
+    let (_alice, agent, resolver, keys, envelope) = ed25519_prompt();
+    let gateway = DidMessageGateway::new(Arc::new(resolver), Arc::new(keys), agent);
+    gateway.open_prompt(&envelope).expect("first open succeeds");
+    let mut recased = envelope.clone();
+    recased.signature = envelope.signature.to_ascii_uppercase();
+    assert_ne!(recased.signature, envelope.signature);
+    assert!(matches!(
+        gateway.open_prompt(&recased),
+        Err(DidError::InvalidHex)
+    ));
+    let mut recased_nonce = envelope.clone();
+    recased_nonce.nonce = envelope.nonce.to_ascii_uppercase();
+    assert!(matches!(
+        gateway.open_prompt(&recased_nonce),
+        Err(DidError::InvalidHex)
+    ));
+}
+
+#[test]
+fn ed25519_rejects_overlong_lifetime() {
+    let (_alice, agent, resolver, keys, mut envelope) = ed25519_prompt();
+    envelope.expires_time = u64::MAX;
+    let gateway = DidMessageGateway::new(Arc::new(resolver), Arc::new(keys), agent);
+    assert!(matches!(
+        gateway.open_prompt(&envelope),
+        Err(DidError::LifetimeTooLong { .. })
+    ));
+}

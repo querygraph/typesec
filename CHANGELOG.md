@@ -17,6 +17,11 @@ by release version, then by the date the logical change landed.
   `lean` CI job that checks the proofs and that the goldens are current.
 - Document the theorem map, trust boundary, and proof-surfaced findings in
   `docs/formal-verification.md`.
+- **Security:** the DID/TypeDID gateway rejects non-canonical (uppercase)
+  hex in `signature`, `nonce`, and `ciphertext`; a re-cased signature used to
+  verify under a fresh replay key, so an envelope could be replayed. It also
+  rejects envelopes whose sender-chosen lifetime exceeds the new public
+  `ENVELOPE_LIFETIME_SECS` (300 s) with `DidError::LifetimeTooLong`.
 - **Security:** ODRL prohibitions no longer fail open on missing context.
   Constraints are three-valued (`constraint::evaluate_known`): an operand the
   context cannot decide (missing purpose or custom key, unparseable date)

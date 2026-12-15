@@ -64,6 +64,15 @@ pub enum DidError {
     /// Envelope has expired.
     #[error("DID envelope has expired")]
     Expired,
+    /// The envelope claims a lifetime longer than
+    /// [`ENVELOPE_LIFETIME_SECS`](crate::did::ENVELOPE_LIFETIME_SECS).
+    #[error("DID envelope lifetime {created}..{expires} exceeds the allowed maximum")]
+    LifetimeTooLong {
+        /// Envelope `created_time` (unix seconds).
+        created: u64,
+        /// Envelope `expires_time` (unix seconds).
+        expires: u64,
+    },
     /// Envelope is dated too far in the future (beyond the clock-skew tolerance).
     #[error("DID envelope is not yet valid (created {created}, now {now})")]
     NotYetValid {

@@ -18,6 +18,11 @@ pub(super) const PROMPT_MESSAGE_TYPE: &str = "https://typesec.dev/did/message/v1
 pub(super) const REPLY_MESSAGE_TYPE: &str = "https://typesec.dev/did/message/v1/reply";
 pub(super) const TYPEDID_MESSAGE_TYPE: &str = "https://typesec.dev/did/message/v1/typedid";
 
+/// Lifetime of an envelope (`expires_time - created_time`, seconds). Senders
+/// stamp exactly this; the gateway rejects envelopes that claim longer, so a
+/// sender cannot mint a replayable envelope with an unbounded window.
+pub const ENVELOPE_LIFETIME_SECS: u64 = 300;
+
 /// Message metadata that policy engines evaluate before payload use.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DidMessageBody {
@@ -194,7 +199,7 @@ impl DidEnvelope {
             from,
             to: vec![to],
             created_time: now,
-            expires_time: now + 300,
+            expires_time: now + ENVELOPE_LIFETIME_SECS,
             body,
             typedid,
             kid,

@@ -59,6 +59,12 @@ nonce
 wire values are authenticated as their wire strings. The complete header bytes
 are the AEAD associated data.
 
+The gateway accepts only canonical lowercase hex for `signature`, `nonce`, and
+`ciphertext`: the signature is not part of its own transcript, so a re-cased
+signature would otherwise verify under a different string and evade the
+replay store. It also rejects envelopes whose `expiresTime - createdTime`
+exceeds `ENVELOPE_LIFETIME_SECS` (300 s), the lifetime every sender stamps.
+
 ## Signature Transcript
 
 The signature transcript starts with

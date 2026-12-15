@@ -46,6 +46,16 @@ pub(super) fn hex_encode(bytes: &[u8]) -> String {
     out
 }
 
+/// `true` if `value` is canonical lowercase hex (what [`hex_encode`] emits).
+/// Envelope fields must be canonical: decoding is case-insensitive, so a
+/// re-cased signature would otherwise verify under a different string.
+pub(super) fn is_canonical_hex(value: &str) -> bool {
+    value.len().is_multiple_of(2)
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
 pub(super) fn hex_decode(value: &str) -> Result<Vec<u8>, DidError> {
     if !value.len().is_multiple_of(2) {
         return Err(DidError::InvalidHex);
@@ -96,5 +106,14 @@ mod tests {
         assert!(matches!(hex_decode("0"), Err(DidError::InvalidHex)));
         assert!(matches!(hex_decode("0g"), Err(DidError::InvalidHex)));
         assert!(matches!(hex_decode("💩"), Err(DidError::InvalidHex)));
+    }
+
+    #[test]
+    fn canonical_hex_is_lowercase_only() {
+        assert!(is_canonical_hex("0001090a10abcdefff"));
+        assert!(is_canonical_hex(""));
+        assert!(!is_canonical_hex("0001090A"));
+        assert!(!is_canonical_hex("abc"));
+        assert!(!is_canonical_hex("0g"));
     }
 }
