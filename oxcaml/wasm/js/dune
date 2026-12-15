@@ -1,8 +1,20 @@
-; The JavaScript/wasm entry. It needs js_of_ocaml and wasm_of_ocaml, which
-; the 5.4.0+ox switch on this machine does not have, so it builds only when
-; asked:  TYPESEC_WASM=1 opam exec --switch 5.4.0+ox -- dune build @wasm/js/all
+; The JavaScript/wasm entry. It needs js_of_ocaml and wasm_of_ocaml, and
+; wasm_of_ocaml needs binaryen's wasm-opt on PATH, so it builds only when
+; asked (see oxcaml/README.md, "The wasm build"):
+;   TYPESEC_WASM=1 opam exec --switch 5.4.0+ox -- dune build @wasm/js/all
 (executable
  (name typesec_wasm_js)
  (modes js wasm)
  (enabled_if (= %{env:TYPESEC_WASM=0} 1))
  (libraries typesec_wasm js_of_ocaml))
+
+; The crate's smoke scenario through typesec_wasm.mjs against both builds.
+(rule
+ (alias runtest)
+ (enabled_if (= %{env:TYPESEC_WASM=0} 1))
+ (deps typesec_wasm.mjs typesec_wasm_js.bc.js typesec_wasm_js.bc.wasm.js
+  (glob_files typesec_wasm_js.bc.wasm.assets/*))
+ (action
+  (progn
+   (run node %{dep:../test/shim_test.mjs} typesec_wasm_js.bc.js)
+   (run node %{dep:../test/shim_test.mjs} typesec_wasm_js.bc.wasm.js))))

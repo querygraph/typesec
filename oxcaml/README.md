@@ -37,7 +37,7 @@ HTTP serving are implemented here.
 | `typesec-cli` | `bin/`, `server/` | every subcommand: check (with `--audit-log`), validate, run, generate, mcp-gate, proxy, memory-serve, replay |
 | `typesec-python` | `native/` + `crates/typesec-python/python/typesec/_native.py` | C ABI `typesec_call(op, json)` and the ctypes shim |
 | `typesec` (umbrella) | `umbrella/` (`typesec_umbrella`, `typesec_umbrella_full`) | default features, and `full` with integrations |
-| `typesec-wasm` | `wasm/` (`typesec_wasm`), `wasm/js/` | the `WasmGate` / `WasmToolGate` / `WasmMemoryVault` API; the JS classes in `wasm/js/typesec_wasm.mjs` over one exported entry point; see below for building the `.wasm` |
+| `typesec-wasm` | `wasm/` (`typesec_wasm`), `wasm/js/` | the `WasmGate` / `WasmToolGate` / `WasmMemoryVault` API, compiled by wasm_of_ocaml (and js_of_ocaml); the JS classes in `wasm/js/typesec_wasm.mjs` over one exported entry point; see "The wasm build" |
 
 ## Type-level guarantees
 
@@ -70,7 +70,7 @@ against its own tests:
 | JWT/providers | Rust oracle corpus (1,011 replayed in `dune test`, about 36,000 run) | 0 differences |
 | DID/receipts | Rust oracle (about 30,000 requests; both sides open each other's envelopes; re-sealed envelopes, tokens and documents byte-identical) | 0 differences |
 | Memory | all crate tests, plus byte-identical record/proposal/digest JSON | pass |
-| wasm API | `wasm/test/differential.py` against the crate's own `lib.rs`/`memory.rs` with the wasm-bindgen layer stripped (`make_oracle.sh`): 4,552 cases per seed, 5 seeds; `shim_test.mjs` runs the crate's `smoke.mjs` scenario through the JS classes | 0 differences; shim passes |
+| wasm API | `wasm/test/differential.py` against the crate's own `lib.rs`/`memory.rs` with the wasm-bindgen layer stripped (`make_oracle.sh`), natively (5 seeds) and on the compiled `.wasm`/`.js` (3 seeds), 4,552 cases per seed; `shim_test.mjs` (the crate's `smoke.mjs` through the JS classes); the `wasm/js/portable` native/js/wasm probe | 0 differences; shim passes; outputs identical |
 
 All the Rust tests of each crate are ported as OCaml tests.
 
@@ -125,24 +125,51 @@ Other differences, listed in each directory's tests and commit history:
   dispatcher to JavaScript, and `typesec_wasm.mjs`, which rebuilds the
   wasm-bindgen classes on top of it.
 
-Compiling the entry to `.wasm`/`.js` needs `wasm_of_ocaml`/`js_of_ocaml`.
-The OxCaml opam repository offers `wasm_of_ocaml-compiler 6.3.2+ox`, but it
-is not installed on this machine's `5.4.0+ox` switch. Installing it needs:
-- an `opam update`;
-- cmdliner ≥ 2.0 in that shared switch;
-- binaryen (`wasm-opt`).
+Compiling the entry needs `js_of_ocaml` and `wasm_of_ocaml`, which are not
+part of a plain OxCaml switch, so the entry and its tests are gated behind
+`TYPESEC_WASM=1`. On this machine the `5.4.0+ox` switch now has:
+- `js_of_ocaml` and `wasm_of_ocaml-compiler` 6.4.1+ox;
+- cmdliner 2.1.2 (they need ≥ 2.0).
 
-So the entry is gated:
+binaryen comes from its upstream release in
+`~/.local/opt/binaryen-version_134.a`. Homebrew cannot install it on this
+Intel Mac, because it builds from source and `/usr/local/libexec` is
+root-owned. So `wasm-opt` has to be on the PATH, and opam has to be told
+the dependency is present:
 
 ```bash
-TYPESEC_WASM=1 opam exec --switch 5.4.0+ox -- dune build @wasm/js/all
+export PATH=$HOME/.local/opt/binaryen-version_134.a/bin:$PATH
+# once: opam install --switch 5.4.0+ox --assume-depexts wasm_of_ocaml-compiler js_of_ocaml
+TYPESEC_WASM=1 opam exec --switch 5.4.0+ox -- dune build @wasm/js/all   # .bc.js and .bc.wasm.js
+TYPESEC_WASM=1 opam exec --switch 5.4.0+ox -- dune test                 # adds the compiled-module tests
 ```
 
-Until that build has been run, the compiled module is unverified: the
-dispatcher and the JS classes are tested, the wasm compilation is not.
+What is checked against the compiled modules (`.bc.wasm.js` and `.bc.js`):
+- **Rust differential.** `wasm/test/differential.py` runs through
+  `compiled_driver.mjs`:
+  `python3 wasm/test/differential.py <oracle> "node wasm/test/compiled_driver.mjs _build/default/wasm/js/typesec_wasm_js.bc.wasm.js"`.
+  0 differences over 3 seeds of 4,552 cases, for both modules.
+- **Smoke scenario.** `shim_test.mjs` runs the crate's `smoke.mjs` scenario
+  through `typesec_wasm.mjs`'s own `load()`.
+- **Portability probe.** `wasm/js/portable/` is built native, js and wasm,
+  run on one generated corpus, and the three outputs must be identical. The
+  corpus covers JSON numbers, RFC 3339 times, memory drafts with their
+  SHA-256 digests, and fresh record ids.
 
-One expected caveat: memory record ids read `/dev/urandom`, which a browser
-does not have (Rust uses the JS `getrandom` backend).
+An `int` has 32 bits under js_of_ocaml and 31 under wasm_of_ocaml, so
+code that relies on 63-bit ints breaks there. The probe found four places
+that did, and all four are fixed:
+- SHA-256 words;
+- `Time` seconds (now `int64`);
+- the JSON exponent;
+- JS's half-up `toExponential` on exact float ties.
+
+The crypto, DID and JWT libraries are not linked into the wasm build, and
+they still assume 63-bit ints.
+
+One caveat: memory record ids read `/dev/urandom`. Node provides it to the
+compiled module, but a browser does not (Rust uses the JS `getrandom`
+backend).
 
 The Rust workspace stays in the repository as the reference implementation,
 which the differential harnesses compare against.

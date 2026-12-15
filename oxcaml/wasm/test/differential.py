@@ -2,15 +2,20 @@
 
 The Rust side is crates/typesec-wasm/src/{lib,memory}.rs with only the
 wasm-bindgen attributes stripped, built as a JSON-lines oracle (see
-make_oracle.sh); the OCaml side is test/driver.exe. Both get the same
-requests; answers must be identical (memory ids are normalised).
+make_oracle.sh); the OCaml side is test/driver.exe, or the compiled
+module through compiled_driver.mjs (pass it as one quoted command). Both
+get the same requests; answers must be identical (memory ids are
+normalised).
 
     python3 differential.py <rust oracle> <driver.exe> [--seed N]
+    python3 differential.py <rust oracle> \
+        "node compiled_driver.mjs <typesec_wasm_js.bc.wasm.js>" [--seed N]
 """
 
 import json
 import random
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -122,7 +127,7 @@ ID = re.compile(r"mem-[0-9a-f]{40}")
 def run(binary, reqs):
     """Run a session; memory ids in answers are numbered in order of first
     appearance (mem#N), and requests name ids the same way."""
-    proc = subprocess.Popen([binary], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    proc = subprocess.Popen(shlex.split(binary), stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
     ids, out = {}, []
     for r in reqs:
         r = dict(r)

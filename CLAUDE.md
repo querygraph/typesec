@@ -396,9 +396,11 @@ Findings from that review (each fix gets its own commit; struck = fixed):
 `oxcaml/` ports every crate to OxCaml (switch `5.4.0+ox`; stock OCaml is not
 targeted): core, rbac, odrl, agent, macro (ppx), memory, integrations (DID,
 receipts, JWT, providers, own pure-OCaml crypto, not constant time), CLI,
-umbrella and wasm (API + JS classes; compiling to `.wasm` needs
-`wasm_of_ocaml`, not installed on the shared switch, so `wasm/js` is gated
-behind `TYPESEC_WASM=1`). The Python package keeps its API, and
+umbrella and wasm (API + JS classes, compiled by wasm_of_ocaml/js_of_ocaml
+behind `TYPESEC_WASM=1`; needs binaryen's `wasm-opt` on PATH). Code linked
+into the wasm build must not assume a 63-bit `int`: it is 32 bits under
+js_of_ocaml and 31 under wasm_of_ocaml. The `wasm/js/portable` probe diffs
+native/js/wasm output. The Python package keeps its API, and
 only `typesec._native` changed. The Rust workspace stays the reference and
 the differential oracle. Keep these at **0 behavior differences** when
 changing either side:

@@ -181,6 +181,12 @@ by release version, then by the date the logical change landed.
   Native behavior is unchanged: `dune test`, the CLI and Python
   differentials, and the 20,012-number serde_json corpus all show 0
   differences.
+- Build the OxCaml `typesec-wasm` port to `.wasm` and `.js` with
+  wasm_of_ocaml and js_of_ocaml 6.4.1+ox (`TYPESEC_WASM=1`). The compiled
+  modules match the Rust crate with 0 differences over 3 seeds of 4,552
+  cases (`compiled_driver.mjs`), pass the smoke scenario through
+  `typesec_wasm.mjs`, and agree with the native build on the
+  `wasm/js/portable` corpus.
 - **Security (breaking): `Secret` is now strictly stronger than
   `Sensitive`.**
   - New permission `CanReadSecret` (`read_secret`). It implies
