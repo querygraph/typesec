@@ -52,7 +52,7 @@ Out of scope:
 | `Combinator` | `core/src/combinator.rs`, `policy/fallback.rs` | Each strategy's `Verdicts` fold equals a declarative spec (`combine_*`).<br>`denyOverrides_allow_iff`: Allow ⇔ some Allow ∧ no Deny.<br>`denyOverrides_isDeny_iff`; `denyOverrides_deny_stable`: adding engines never lifts a Deny.<br>`denyOverrides_kind_perm`: order-independent.<br>`allowIfAll_allow_iff` (same predicate; `allowIfAll_ignores_delegate`).<br>`allowIfAny_allow_iff`; `priority_allow_iff`.<br>`combine_allow_needs_allow`: no strategy invents an Allow.<br>`fallback_eq_priority`. |
 | `Lattice` | `core/src/permissions.rs`, `lattice.rs` | The explicit `lattice!` table is a strict partial order (`implies_irrefl`, `implies_trans`, `implies_asymm`).<br>Permission names are injective.<br>`execute_isolated`; `ai_not_sensitive`; `atLeast_readSensitive_iff`.<br>`latticeEngine_allow_iff`: one-step promotion is sound and complete for the transitive closure. |
 | `Capability` | `core/src/capability.rs`, `revocation.rs`, `policy/mint.rs` | `mint_ok_iff`: mint succeeds ⇔ engine Allow; Deny and Delegate fail closed.<br>`Capability.authorized`: **every** capability, however derived, is backed by an engine Allow of an at-least-as-strong permission.<br>`Capability.lattice_allows`.<br>`active_antitone`: expiry and revocation are permanent.<br>`revoke_all_effective`; `mint_overflow_expired`.<br>`attenuated_le` / `attenuated_active`: attenuation never extends a lease.<br>`coerce_active`: coercions share revocation. |
-| `SecureValue` | `core/src/secure_value.rs`, `label.rs`, `typestate.rs` | `join_lub`, `join_comm`, `join_assoc`, `join_idem`; `zip_label`.<br>`reveal_authorized` and `declassify_authorized`: an active capability for the same resource, backed by an Allow.<br>`canObserve_mono`; `canObserve_internal_iff`.<br>`secret_eq_sensitive` (finding T1).<br>Typestate: `subjectOf_nonempty` (the `expect` never panics); `authenticate_needs_verify`. |
+| `SecureValue` | `core/src/secure_value.rs`, `label.rs`, `typestate.rs` | `join_lub`, `join_comm`, `join_assoc`, `join_idem`; `zip_label`.<br>`reveal_authorized` and `declassify_authorized`: an active capability for the same resource, backed by an Allow.<br>`canObserve_mono`; `canObserve_internal_iff`.<br>`secret_strictly_above`, `canObserve_secret_iff`, `reveal_secret_needs_readSecret`, `declassifySecret_authorized` (the T1 fix).<br>Typestate: `subjectOf_nonempty` (the `expect` never panics); `authenticate_needs_verify`. |
 | `Rbac` | `rbac/src/model.rs`, `engine.rs`, `engine/flatten.rs` | `walk_sound` / `flatten_sound`: the cycle-detecting DFS only collects reachable roles.<br>`insert_keyed`: grant keys stay unique, so binary search and linear search agree.<br>`allows_insert`: grant merging is exact.<br>`check_allow_sound`: every Allow is explained by an assignment → role → inheritance chain → permission → matching pattern.<br>`check_never_delegates`; `check_empty_denies`. |
 | `Odrl` | `odrl/src/constraint.rs`, `engine.rs`, `engine/index.rs` | `check_deny_iff`: Deny ⇔ an applicable prohibition.<br>`check_allow_iff`: Allow ⇔ an applicable permission and no applicable prohibition.<br>`check_ignores_duty`; `check_nil` (delegates).<br>`count_numeric` (regression).<br>`check_deny_antitone`, `check_allow_monotone` (fix for T2). |
 | `Graph` | `rbac/src/graph_policy/engine.rs`, `eval.rs` | `check_allow_iff`: deny-overrides and deny by default.<br>`check_never_delegates`.<br>`pathExists_sound`: the BFS answer `true` implies a real path.<br>`pathExists_trivial` (finding T3); the fix `pathMatches_granting_sound`, `pathMatches_ghost`, `pathMatches_deny_eq`. |
@@ -60,11 +60,13 @@ Out of scope:
 
 ## Findings the proofs surfaced
 
-- **T1 (design).** `Secret` is not stronger than `Sensitive`:
-  `secret_eq_sensitive`. `SecureValue::reveal` is defined for every label and
-  takes `CanReadSensitive`, so the label order `Sensitive < Secret` is tracked
-  by `Join` but never enforced at the reveal boundary. This is documented on
-  `reveal_internal` but contradicts the label's own doc ("highly restricted").
+- **T1 (design, fixed).** `Secret` was not stronger than `Sensitive`
+  (`secret_eq_sensitive`): `SecureValue::reveal` took `CanReadSensitive` for
+  every label. Now each label names its read authority, and the new
+  `CanReadSecret`, which nothing implies, alone reveals `Secret`
+  (`secret_strictly_above`, `reveal_secret_needs_readSecret`). Declassifying a
+  secret takes both `CanDeclassify` and `CanReadSecret`
+  (`declassifySecret_authorized`).
 - **T2 (security, fixed).** ODRL prohibitions used to fail open on missing
   context. `evaluate` returned `false` for a missing purpose or custom key, or
   for an unparseable date. That was fail-closed for a permission, but for a

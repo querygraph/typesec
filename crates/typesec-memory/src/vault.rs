@@ -19,7 +19,7 @@ use std::sync::Arc;
 use chrono::{DateTime, Utc};
 use typesec_core::policy::{PolicyEngine, PolicyResult, RequestContext, SubjectId};
 use typesec_core::{
-    CanDelete, CanRead, CanReadSensitive, CanWrite, Capability, Permission, Resource,
+    CanDelete, CanRead, CanReadSecret, CanReadSensitive, CanWrite, Capability, Permission, Resource,
 };
 
 use crate::cognition::CognitionAuthorityVerifier;
@@ -528,14 +528,37 @@ impl<S: MemoryStore> MemoryVault<S> {
     }
 
     /// Escalate one redacted hit to its content. Requires `CanReadSensitive`,
-    /// which clears records up to `Sensitive`; `Secret` records remain sealed
-    /// (they need a stronger authority than M1 models).
+    /// which clears records up to `Sensitive`; `Secret` records need
+    /// [`reveal_secret`][Self::reveal_secret].
     pub fn reveal(
         &self,
         space: &MemorySpace,
         cap: &Capability<CanReadSensitive, MemorySpace>,
         id: &MemoryId,
         ctx: &RequestContext,
+    ) -> Result<MemoryContent, MemoryError> {
+        self.reveal_up_to(space, cap, id, ctx, Label::Sensitive)
+    }
+
+    /// Reveal a record of any label, `Secret` included. Requires
+    /// `CanReadSecret`, which no other permission implies.
+    pub fn reveal_secret(
+        &self,
+        space: &MemorySpace,
+        cap: &Capability<CanReadSecret, MemorySpace>,
+        id: &MemoryId,
+        ctx: &RequestContext,
+    ) -> Result<MemoryContent, MemoryError> {
+        self.reveal_up_to(space, cap, id, ctx, Label::Secret)
+    }
+
+    fn reveal_up_to<P: Permission>(
+        &self,
+        space: &MemorySpace,
+        cap: &Capability<P, MemorySpace>,
+        id: &MemoryId,
+        ctx: &RequestContext,
+        ceiling: Label,
     ) -> Result<MemoryContent, MemoryError> {
         self.authorize(space, cap, ctx)?;
         let record = self.fetch_in_space(space, id)?;
@@ -545,14 +568,19 @@ impl<S: MemoryStore> MemoryVault<S> {
         if visibility.check(&record).is_err() {
             return Err(MemoryError::NotFound(id.to_string()));
         }
-        if record.label > Label::Sensitive {
+        if record.label > ceiling {
             return Err(MemoryError::AboveCeiling {
                 id: id.to_string(),
                 label: record.label.name(),
-                ceiling: Label::Sensitive.name(),
+                ceiling: ceiling.name(),
             });
         }
-        audit("memory:reveal", cap.subject(), space, &format!("id={id}"));
+        audit(
+            "memory:reveal",
+            cap.subject(),
+            space,
+            &format!("id={id} authority={}", P::name()),
+        );
         Ok(record.content().clone())
     }
 

@@ -86,6 +86,9 @@ pub enum RuleAction {
     /// Read sensitive data.
     #[serde(rename = "read_sensitive")]
     ReadSensitive,
+    /// Read secret data (credentials, keys); not implied by `read_sensitive`.
+    #[serde(rename = "read_secret")]
+    ReadSecret,
     /// Write sensitive data.
     #[serde(rename = "write_sensitive")]
     WriteSensitive,
@@ -113,6 +116,7 @@ impl RuleAction {
             RuleAction::Delegate => "delegate",
             RuleAction::ReadInternal => "read_internal",
             RuleAction::ReadSensitive => "read_sensitive",
+            RuleAction::ReadSecret => "read_secret",
             RuleAction::WriteSensitive => "write_sensitive",
             RuleAction::AiInfer => "ai:infer",
             RuleAction::AiTrain => "ai:train",

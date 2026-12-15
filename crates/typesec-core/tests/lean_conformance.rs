@@ -119,6 +119,7 @@ fn lattice_matches_lean_model() {
         CanDelegate::name(),
         CanReadInternal::name(),
         CanReadSensitive::name(),
+        CanReadSecret::name(),
         CanWriteSensitive::name(),
         CanDeclassify::name(),
         AiCanInfer::name(),

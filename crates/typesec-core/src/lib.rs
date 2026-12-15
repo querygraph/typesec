@@ -64,7 +64,8 @@ pub use glob::{GlobPattern, is_glob_pattern};
 pub use lattice::{Implies, LatticeEngine};
 pub use permissions::{
     AiCanExfiltrate, AiCanInfer, AiCanTrain, CanDeclassify, CanDelegate, CanDelete, CanExecute,
-    CanRead, CanReadInternal, CanReadSensitive, CanWrite, CanWriteSensitive, Permission,
+    CanRead, CanReadInternal, CanReadSecret, CanReadSensitive, CanWrite, CanWriteSensitive,
+    Permission,
 };
 pub use policy::{
     AsyncPolicyEngine, AuditEvent, AuditFuture, AuditSink, AuditTimestamp, CapabilityError,
@@ -76,8 +77,8 @@ pub use policy::{
 pub use resource::{GenericResource, Resource, ResourceId};
 pub use role::Role;
 pub use secure_value::{
-    Internal, Join, PrivacyLevel, Public, Secret, SecureAccessError, SecureValue, SecureValueError,
-    Sensitive,
+    Declassify, Internal, Join, PrivacyLevel, Public, Reveals, Secret, SecureAccessError,
+    SecureValue, SecureValueError, Sensitive,
 };
 pub use typestate::{
     Agent, AgentError, AgentState, Authenticated, Authenticator, Credentials, Token,

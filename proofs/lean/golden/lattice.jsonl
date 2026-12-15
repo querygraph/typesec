@@ -5,6 +5,7 @@
 {"permission":"delegate"}
 {"permission":"read_internal"}
 {"permission":"read_sensitive"}
+{"permission":"read_secret"}
 {"permission":"write_sensitive"}
 {"permission":"declassify"}
 {"permission":"ai:infer"}
@@ -16,6 +17,9 @@
 {"higher":"read_internal","lower":"read"}
 {"higher":"read_sensitive","lower":"read_internal"}
 {"higher":"read_sensitive","lower":"read"}
+{"higher":"read_secret","lower":"read_sensitive"}
+{"higher":"read_secret","lower":"read_internal"}
+{"higher":"read_secret","lower":"read"}
 {"higher":"write_sensitive","lower":"write"}
 {"higher":"write_sensitive","lower":"read_sensitive"}
 {"higher":"write_sensitive","lower":"read_internal"}

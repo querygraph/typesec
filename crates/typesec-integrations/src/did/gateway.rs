@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use typesec_core::{SecureValue, resource::GenericResource, secure_value::Secret};
+use typesec_core::{SecureValue, resource::GenericResource, secure_value::Sensitive};
 
 use super::auth::DID_ENVELOPE_AUTH_V2;
 use super::crypto::{hex_decode, is_canonical_hex, unix_time};
@@ -50,8 +50,10 @@ pub struct VerifiedTypeDidMessage {
     conversation: TypeDidConversation,
     /// Resource associated with the payload.
     resource: GenericResource,
-    /// Secret opaque payload bytes.
-    payload: SecureValue<Secret, Vec<u8>, GenericResource>,
+    /// Decrypted opaque payload bytes, labeled `Sensitive`: confidential
+    /// message content, revealed with `CanReadSensitive`. (`Secret` is for
+    /// credentials and keys, which need `CanReadSecret`.)
+    payload: SecureValue<Sensitive, Vec<u8>, GenericResource>,
     /// Minimum of the authenticated outer and conversation expiries.
     effective_expires_at: u64,
 }
@@ -122,7 +124,7 @@ impl VerifiedTypeDidMessage {
     }
 
     /// Capability-protected opaque payload.
-    pub fn payload(&self) -> &SecureValue<Secret, Vec<u8>, GenericResource> {
+    pub fn payload(&self) -> &SecureValue<Sensitive, Vec<u8>, GenericResource> {
         &self.payload
     }
 
@@ -174,8 +176,8 @@ pub struct VerifiedDidPrompt {
     body: DidMessageBody,
     /// Resource associated with the payload.
     resource: GenericResource,
-    /// Secret prompt payload.
-    prompt: SecureValue<Secret, String, GenericResource>,
+    /// Decrypted prompt, labeled `Sensitive` like every message payload.
+    prompt: SecureValue<Sensitive, String, GenericResource>,
     effective_expires_at: u64,
 }
 
@@ -201,7 +203,7 @@ impl VerifiedDidPrompt {
     }
 
     /// Capability-protected prompt plaintext.
-    pub fn prompt(&self) -> &SecureValue<Secret, String, GenericResource> {
+    pub fn prompt(&self) -> &SecureValue<Sensitive, String, GenericResource> {
         &self.prompt
     }
 

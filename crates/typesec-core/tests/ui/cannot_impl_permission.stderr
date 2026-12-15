@@ -33,5 +33,5 @@ note: required by a bound in `Permission`
             typesec_core::CanDelegate
             typesec_core::CanReadInternal
             typesec_core::CanReadSensitive
-            typesec_core::CanWriteSensitive
+            typesec_core::CanReadSecret
           and $N others

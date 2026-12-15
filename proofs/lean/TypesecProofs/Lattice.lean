@@ -7,7 +7,7 @@ Model of `crates/typesec-core/src/permissions.rs` and `lattice.rs`.
 
 The Rust `lattice!` macro lists `Implies` edges *explicitly*; nothing derives
 the transitive closure. Two things therefore have to be checked about the
-table, and both are proved here by exhaustive computation over the twelve
+table, and both are proved here by exhaustive computation over the thirteen
 sealed permissions:
 
 * it is a strict partial order (irreflexive, transitive, so also acyclic and
@@ -24,15 +24,15 @@ namespace Typesec
 exhaustive (guarded by the trybuild test `cannot_impl_permission`). -/
 inductive Perm where
   | read | write | delete | execute | delegate
-  | readInternal | readSensitive | writeSensitive | declassify
+  | readInternal | readSensitive | readSecret | writeSensitive | declassify
   | aiInfer | aiTrain | aiExfiltrate
   deriving DecidableEq, Repr
 
 namespace Perm
 
 def all : List Perm :=
-  [read, write, delete, execute, delegate, readInternal, readSensitive, writeSensitive,
-   declassify, aiInfer, aiTrain, aiExfiltrate]
+  [read, write, delete, execute, delegate, readInternal, readSensitive, readSecret,
+   writeSensitive, declassify, aiInfer, aiTrain, aiExfiltrate]
 
 theorem mem_all (p : Perm) : p ∈ all := by cases p <;> decide
 
@@ -45,7 +45,8 @@ instance decForall {P : Perm → Prop} [DecidablePred P] : Decidable (∀ p, P p
 def name : Perm → String
   | read => "read" | write => "write" | delete => "delete" | execute => "execute"
   | delegate => "delegate" | readInternal => "read_internal"
-  | readSensitive => "read_sensitive" | writeSensitive => "write_sensitive"
+  | readSensitive => "read_sensitive" | readSecret => "read_secret"
+  | writeSensitive => "write_sensitive"
   | declassify => "declassify" | aiInfer => "ai:infer" | aiTrain => "ai:train"
   | aiExfiltrate => "ai:exfiltrate"
 
@@ -58,6 +59,7 @@ theorem name_injective : ∀ p q : Perm, p.name = q.name → p = q := by
 def edges : List (Perm × Perm) :=
   [(write, read), (delete, read), (delegate, read), (readInternal, read),
    (readSensitive, readInternal), (readSensitive, read),
+   (readSecret, readSensitive), (readSecret, readInternal), (readSecret, read),
    (writeSensitive, write), (writeSensitive, readSensitive),
    (writeSensitive, readInternal), (writeSensitive, read),
    (declassify, readSensitive), (declassify, readInternal), (declassify, read),
@@ -96,9 +98,15 @@ theorem execute_isolated : ∀ p : Perm, implies execute p = false ∧ implies p
   decide
 
 /-- The only permissions at or above `read_sensitive` (the authority that
-reveals `Sensitive`/`Secret` `SecureValue`s). -/
+reveals `Sensitive` `SecureValue`s). -/
 theorem atLeast_readSensitive_iff : ∀ p : Perm,
-    atLeast p readSensitive = true ↔ p = readSensitive ∨ p = writeSensitive ∨ p = declassify := by
+    atLeast p readSensitive = true ↔
+      p = readSensitive ∨ p = readSecret ∨ p = writeSensitive ∨ p = declassify := by
+  decide
+
+/-- Nothing implies `read_secret`, the only authority that reveals `Secret`
+values: no existing grant (`write_sensitive`, `declassify`, …) reaches it. -/
+theorem atLeast_readSecret_iff : ∀ p : Perm, atLeast p readSecret = true ↔ p = readSecret := by
   decide
 
 /-- AI permissions never reach sensitive data: training and exfiltration

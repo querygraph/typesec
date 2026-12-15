@@ -332,3 +332,27 @@ fn invalid_target_globs_are_rejected_or_fail_closed() {
         PolicyResult::Deny(_)
     ));
 }
+
+#[test]
+fn read_secret_is_its_own_action() {
+    let yaml = r#"
+policies:
+  - uid: "policy:vault"
+    type: Set
+    rules:
+      - type: permission
+        assignee: "agent:ops"
+        action: read_secret
+        target: "asset:vault"
+"#;
+    let e = OdrlEngine::from_yaml(yaml).expect("read_secret parses");
+    let ctx = ConstraintContext::default();
+    assert_eq!(
+        e.check_with_context("agent:ops", "read_secret", "vault", &ctx),
+        PolicyResult::Allow
+    );
+    assert!(matches!(
+        e.check_with_context("agent:ops", "read_sensitive", "vault", &ctx),
+        PolicyResult::Delegate(_)
+    ));
+}

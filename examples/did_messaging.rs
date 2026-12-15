@@ -4,7 +4,7 @@
 //!
 //! 1. Build local DID documents for a sender and model gateway.
 //! 2. Encrypt and sign a prompt envelope.
-//! 3. Verify/decrypt it into `SecureValue<Secret, String, GenericResource>`.
+//! 3. Verify/decrypt it into `SecureValue<Sensitive, String, GenericResource>`.
 //! 4. Mint `AiCanInfer` and `CanReadSensitive` capabilities.
 //! 5. Send the revealed prompt to an Ollama-shaped HTTP endpoint.
 //!

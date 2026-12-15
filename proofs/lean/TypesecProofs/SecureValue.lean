@@ -27,6 +27,11 @@ def rank : Label → Nat
 
 def le (a b : Label) : Bool := a.rank ≤ b.rank
 
+/-- `PrivacyLevel::read_authority`: the least permission that reveals the label. -/
+def readAuthority : Label → Perm
+  | pub => .read | internal => .readInternal | sensitive => .readSensitive
+  | secret => .readSecret
+
 /-- The sixteen `impl_join!` lines, verbatim. -/
 def join : Label → Label → Label
   | pub, pub => pub | pub, internal => internal
@@ -78,10 +83,12 @@ theorem zip_label {x : SecureValue α} {y : SecureValue β} {z} (h : x.zip y = s
   · cases h; exact ⟨(Label.join_lub _ _ x.label).1, (Label.join_lub _ _ x.label).2.1⟩
   · cases h
 
-/-- `reveal(&Capability<CanReadSensitive, R>)` — defined for every label. The
-capability may come from any permission that coerces to `read_sensitive`. -/
-def reveal {E p} (x : SecureValue α) (c : Capability E p) (_h : Perm.atLeast p .readSensitive = true)
-    (now : Nat) (s : RevState) : Option α :=
+/-- `reveal<P: Reveals<L>>(&Capability<P, R>)` — defined for every label; the
+permission must be at least the label's read authority (`Reveals<L>` is
+exactly that relation, checked against the lattice in Rust by
+`reveals_table_matches_the_lattice`). -/
+def reveal {E p} (x : SecureValue α) (c : Capability E p)
+    (_h : Perm.atLeast p x.label.readAuthority = true) (now : Nat) (s : RevState) : Option α :=
   match c.ensureActive now s with
   | .ok () => if c.resource = x.resource then some x.value else none
   | .error _ => none
@@ -96,20 +103,33 @@ def revealInternal {E p} (x : SecureValue α) (_hl : x.label = .internal) (c : C
 /-- `into_public` — only on `Public`. -/
 def intoPublic (x : SecureValue α) (_hl : x.label = .pub) : α := x.value
 
-/-- `declassify(&Capability<CanDeclassify, R>)`. -/
-def declassify {E p} (x : SecureValue α) (c : Capability E p) (_h : Perm.atLeast p .declassify = true)
-    (now : Nat) (s : RevState) : Option (SecureValue α) :=
+/-- `declassify(&Capability<CanDeclassify, R>)` — every label but `Secret`
+(`L: Declassify`). -/
+def declassify {E p} (x : SecureValue α) (_hl : x.label ≠ .secret) (c : Capability E p)
+    (_h : Perm.atLeast p .declassify = true) (now : Nat) (s : RevState) :
+    Option (SecureValue α) :=
   match c.ensureActive now s with
   | .ok () => if c.resource = x.resource then some ⟨.pub, x.resource, x.value⟩ else none
   | .error _ => none
 
+/-- `declassify_secret(&Capability<CanDeclassify, R>, &Capability<CanReadSecret, R>)`. -/
+def declassifySecret {E p q} (x : SecureValue α) (_hl : x.label = .secret)
+    (d : Capability E p) (_hd : Perm.atLeast p .declassify = true)
+    (r : Capability E q) (_hr : Perm.atLeast q .readSecret = true) (now : Nat) (s : RevState) :
+    Option (SecureValue α) :=
+  match d.ensureActive now s, r.ensureActive now s with
+  | .ok (), .ok () =>
+    if d.resource = x.resource ∧ r.resource = x.resource then some ⟨.pub, x.resource, x.value⟩
+    else none
+  | _, _ => none
+
 /-- **Reveal is authorized.** Any successful reveal used an active capability for
 the value's own resource, backed by an engine Allow of a permission at least
-`read_sensitive` for the capability's subject. -/
+the label's read authority for the capability's subject. -/
 theorem reveal_authorized {E p} (x : SecureValue α) (c : Capability E p) h now s v
     (hr : x.reveal c h now s = some v) :
     v = x.value ∧ c.ensureActive now s = .ok () ∧ c.resource = x.resource ∧
-    ∃ q, Perm.atLeast q .readSensitive = true ∧
+    ∃ q, Perm.atLeast q x.label.readAuthority = true ∧
       E c.subject q.name x.resource c.ctx = .allow := by
   unfold reveal at hr; split at hr
   · rename_i ha; split at hr
@@ -119,8 +139,45 @@ theorem reveal_authorized {E p} (x : SecureValue α) (c : Capability E p) h now 
     · cases hr
   · cases hr
 
-theorem declassify_authorized {E p} (x : SecureValue α) (c : Capability E p) h now s y
-    (hr : x.declassify c h now s = some y) :
+/-- **Secrets need `read_secret`.** A successful reveal of a `Secret` value
+means the engine allowed `read_secret` itself — nothing else implies it. -/
+theorem reveal_secret_needs_readSecret {E p} (x : SecureValue α) (hl : x.label = .secret)
+    (c : Capability E p) h now s v (hr : x.reveal c h now s = some v) :
+    E c.subject Perm.readSecret.name x.resource c.ctx = .allow := by
+  obtain ⟨_, _, _, q, hq, hallow⟩ := reveal_authorized x c h now s v hr
+  rw [hl] at hq
+  have : q = .readSecret := (Perm.atLeast_readSecret_iff q).1 hq
+  subst this
+  exact hallow
+
+/-- **Declassifying a secret is doubly authorized**: the engine allowed both
+`declassify` and `read_secret`, each for its capability's subject, on the
+value's resource. -/
+theorem declassifySecret_authorized {E p q} (x : SecureValue α) hl (d : Capability E p) hd
+    (r : Capability E q) hrq now s y (hy : x.declassifySecret hl d hd r hrq now s = some y) :
+    y.label = .pub ∧ y.value = x.value ∧
+    E d.subject Perm.declassify.name x.resource d.ctx = .allow ∧
+    E r.subject Perm.readSecret.name x.resource r.ctx = .allow := by
+  unfold declassifySecret at hy
+  split at hy
+  · split at hy
+    · rename_i hres
+      obtain ⟨hdres, hrres⟩ := hres
+      cases hy
+      obtain ⟨a, hap, ha⟩ := d.backed
+      obtain ⟨b, hbq, hb⟩ := r.backed
+      have ha' : a = .declassify := by
+        have key : ∀ t : Perm, Perm.atLeast t .declassify = true → t = .declassify := by decide
+        exact key a (Perm.atLeast_trans a p _ hap hd)
+      have hb' : b = .readSecret :=
+        (Perm.atLeast_readSecret_iff b).1 (Perm.atLeast_trans b q _ hbq hrq)
+      subst ha'; subst hb'
+      exact ⟨rfl, rfl, hdres ▸ ha, hrres ▸ hb⟩
+    · cases hy
+  · cases hy
+
+theorem declassify_authorized {E p} (x : SecureValue α) hl (c : Capability E p) h now s y
+    (hr : x.declassify hl c h now s = some y) :
     y.label = .pub ∧ y.value = x.value ∧ c.ensureActive now s = .ok () ∧
     c.resource = x.resource ∧ E c.subject Perm.declassify.name x.resource c.ctx = .allow := by
   unfold declassify at hr; split at hr
@@ -140,8 +197,7 @@ reveal methods that exist (`into_public`, `reveal_internal`, `reveal`). -/
 def canObserve (l : Label) (p : Perm) : Bool :=
   match l with
   | .pub => true
-  | .internal => Perm.atLeast p .readInternal || Perm.atLeast p .readSensitive
-  | .sensitive | .secret => Perm.atLeast p .readSensitive
+  | l => Perm.atLeast p l.readAuthority
 
 /-- Observation is monotone in the label: whoever can see a more restricted
 label can see every less restricted one. -/
@@ -152,13 +208,18 @@ theorem canObserve_mono : ∀ (a b : Label) (p : Perm),
 above `Public`. -/
 theorem canObserve_internal_iff : ∀ p : Perm,
     canObserve .internal p = true ↔
-      p ∈ [.readInternal, .readSensitive, .writeSensitive, .declassify] := by decide
+      p ∈ [.readInternal, .readSensitive, .readSecret, .writeSensitive, .declassify] := by
+  decide
 
-/-- **Finding (design): `Secret` is not stronger than `Sensitive`.** Exactly the
-same permissions reveal both — `reveal` is defined for every label and takes
-`CanReadSensitive`. The label order `Sensitive < Secret` is tracked by `Join`
-but not enforced at the reveal boundary. -/
-theorem secret_eq_sensitive : ∀ p : Perm, canObserve .secret p = canObserve .sensitive p := by
+/-- **`Secret` is strictly stronger than `Sensitive`** (this replaces the earlier
+finding `secret_eq_sensitive`): whoever can observe a secret can observe
+sensitive data, not conversely, and only `read_secret` observes secrets. -/
+theorem secret_strictly_above :
+    (∀ p : Perm, canObserve .secret p = true → canObserve .sensitive p = true) ∧
+    (∃ p : Perm, canObserve .sensitive p = true ∧ canObserve .secret p = false) :=
+  ⟨by decide, .readSensitive, by decide, by decide⟩
+
+theorem canObserve_secret_iff : ∀ p : Perm, canObserve .secret p = true ↔ p = .readSecret := by
   decide
 
 end SecureValue

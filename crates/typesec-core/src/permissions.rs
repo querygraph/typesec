@@ -83,6 +83,16 @@ pub struct CanDelegate;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct CanReadSensitive;
 
+/// Permission to read *secret* resources (credentials, keys, the most
+/// restricted inputs).
+///
+/// The only permission that reveals a [`Secret`](crate::secure_value::Secret)
+/// value. It implies [`CanReadSensitive`], but nothing implies it — not
+/// [`CanWriteSensitive`], not [`CanDeclassify`] — so no existing grant gains
+/// secret access implicitly; policies must name `read_secret`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct CanReadSecret;
+
 /// Permission to read *internal* resources.
 ///
 /// Internal data is not public, but does not require the higher authority
@@ -144,6 +154,7 @@ impl_permission! {
     CanDelegate      => "delegate",
     CanReadInternal   => "read_internal",
     CanReadSensitive  => "read_sensitive",
+    CanReadSecret     => "read_secret",
     CanWriteSensitive => "write_sensitive",
     CanDeclassify     => "declassify",
     AiCanInfer       => "ai:infer",

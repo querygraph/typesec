@@ -9,14 +9,14 @@ use std::marker::PhantomData;
 
 use crate::{
     Capability, Resource, ResourceId,
-    permissions::{CanDeclassify, CanReadInternal, CanReadSensitive},
+    permissions::{CanDeclassify, CanReadInternal, CanReadSecret},
 };
 
 mod error;
 mod label;
 
 pub use error::{SecureAccessError, SecureValueError};
-pub use label::{Internal, Join, PrivacyLevel, Public, Secret, Sensitive};
+pub use label::{Declassify, Internal, Join, PrivacyLevel, Public, Reveals, Secret, Sensitive};
 
 /// Resulting value type when two protected values are zipped.
 pub type ZippedSecureValue<L, M, T, U, R> = SecureValue<<L as Join<M>>::Output, (T, U), R>;
@@ -98,39 +98,32 @@ impl<L: PrivacyLevel, T, R: Resource> SecureValue<L, T, R> {
         })
     }
 
-    /// Reveal protected data with sensitive-read authority.
+    /// Reveal protected data with a capability whose permission reveals `L`
+    /// (see [`Reveals`]): `CanReadInternal` or higher for [`Internal`],
+    /// `CanReadSensitive` or higher for [`Sensitive`], and only
+    /// [`CanReadSecret`](crate::CanReadSecret) for [`Secret`].
     ///
     /// The capability must have been minted for the *same resource instance*
     /// this value is tied to — a capability for `customer/2` cannot reveal
     /// data protected under `customer/1`, even though both share the resource
     /// type `R`.
     #[must_use = "revealing protected data can fail and returns the protected value"]
-    pub fn reveal(
+    pub fn reveal<P: Reveals<L>>(
         self,
-        capability: &Capability<CanReadSensitive, R>,
+        capability: &Capability<P, R>,
     ) -> Result<T, SecureAccessError> {
         capability.ensure_active()?;
         self.check_capability_resource(capability.resource_id())?;
         Ok(self.value)
     }
 
-    /// Lower the label to public with explicit declassification authority.
-    ///
-    /// Like [`reveal`][Self::reveal], the capability's resource id must match
-    /// the protected value's resource id.
-    #[must_use = "declassification can fail and returns a relabeled value"]
-    pub fn declassify(
-        self,
-        capability: &Capability<CanDeclassify, R>,
-    ) -> Result<SecureValue<Public, T, R>, SecureAccessError> {
-        capability.ensure_active()?;
-        self.check_capability_resource(capability.resource_id())?;
-        Ok(SecureValue {
+    fn relabel<M: PrivacyLevel>(self) -> SecureValue<M, T, R> {
+        SecureValue {
             value: self.value,
             resource_id: self.resource_id,
             _label: PhantomData,
             _resource: PhantomData,
-        })
+        }
     }
 
     fn check_capability_resource(
@@ -158,6 +151,43 @@ impl<L: PrivacyLevel, T, R: Resource> std::fmt::Debug for SecureValue<L, T, R> {
     }
 }
 
+impl<L: Declassify, T, R: Resource> SecureValue<L, T, R> {
+    /// Lower the label to public with explicit declassification authority.
+    ///
+    /// Defined for labels up to [`Sensitive`]; a [`Secret`] value needs
+    /// [`declassify_secret`][SecureValue::declassify_secret]. Like
+    /// [`reveal`][Self::reveal], the capability's resource id must match the
+    /// protected value's resource id.
+    #[must_use = "declassification can fail and returns a relabeled value"]
+    pub fn declassify(
+        self,
+        capability: &Capability<CanDeclassify, R>,
+    ) -> Result<SecureValue<Public, T, R>, SecureAccessError> {
+        capability.ensure_active()?;
+        self.check_capability_resource(capability.resource_id())?;
+        Ok(self.relabel())
+    }
+}
+
+impl<T, R: Resource> SecureValue<Secret, T, R> {
+    /// Declassify a secret: requires both the authority to release
+    /// (`CanDeclassify`) and the authority to read secrets (`CanReadSecret`),
+    /// each minted — and audited — separately. Both must cover this value's
+    /// resource id.
+    #[must_use = "declassification can fail and returns a relabeled value"]
+    pub fn declassify_secret(
+        self,
+        declassify: &Capability<CanDeclassify, R>,
+        read: &Capability<CanReadSecret, R>,
+    ) -> Result<SecureValue<Public, T, R>, SecureAccessError> {
+        declassify.ensure_active()?;
+        read.ensure_active()?;
+        self.check_capability_resource(declassify.resource_id())?;
+        self.check_capability_resource(read.resource_id())?;
+        Ok(self.relabel())
+    }
+}
+
 impl<T, R: Resource> SecureValue<Public, T, R> {
     /// Extract public data without a capability.
     pub fn into_public(self) -> T {
@@ -168,17 +198,14 @@ impl<T, R: Resource> SecureValue<Public, T, R> {
 impl<T, R: Resource> SecureValue<Internal, T, R> {
     /// Reveal internal data with internal-read authority.
     ///
-    /// This is intentionally weaker than [`reveal`][SecureValue::reveal]:
-    /// internal data does not require `CanReadSensitive`, while sensitive and
-    /// secret data still do. The capability must cover the same resource id.
+    /// Equivalent to [`reveal`][SecureValue::reveal] with exactly
+    /// `CanReadInternal`; kept for callers that name the permission.
     #[must_use = "revealing internal data can fail and returns the protected value"]
     pub fn reveal_internal(
         self,
         capability: &Capability<CanReadInternal, R>,
     ) -> Result<T, SecureAccessError> {
-        capability.ensure_active()?;
-        self.check_capability_resource(capability.resource_id())?;
-        Ok(self.value)
+        self.reveal(capability)
     }
 }
 

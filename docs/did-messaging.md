@@ -45,7 +45,7 @@ DID envelope arrives
   -> resolve sender DID
   -> verify the complete length-framed envelope transcript
   -> decrypt payload for the local recipient DID
-  -> wrap plaintext as SecureValue<Secret, String, GenericResource>
+  -> wrap plaintext as SecureValue<Sensitive, String, GenericResource>
   -> request CanReadSensitive and AiCanInfer capabilities
   -> reveal and send to Ollama only when both typed capabilities exist
 ```
@@ -110,7 +110,7 @@ let verified = gateway.open_prompt(&envelope)?;
 The decrypted prompt is not returned as a normal string. It is held as:
 
 ```rust
-SecureValue<Secret, String, GenericResource>
+SecureValue<Sensitive, String, GenericResource>
 ```
 
 The example mints both capabilities before sending the prompt to an

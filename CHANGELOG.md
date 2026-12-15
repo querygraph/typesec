@@ -17,6 +17,24 @@ by release version, then by the date the logical change landed.
   `lean` CI job that checks the proofs and that the goldens are current.
 - Document the theorem map, trust boundary, and proof-surfaced findings in
   `docs/formal-verification.md`.
+- **Security (breaking): `Secret` is now strictly stronger than
+  `Sensitive`.**
+  - New permission `CanReadSecret` (`read_secret`). It implies
+    `CanReadSensitive`, and nothing implies it.
+  - `SecureValue::reveal` takes any capability whose permission reveals the
+    label, via the sealed `Reveals<L>` relation. A unit test checks that
+    relation against the lattice. Revealing a `Secret` with
+    `CanReadSensitive` is now a compile error (new trybuild tests).
+  - `declassify` is limited to labels up to `Sensitive`. The new
+    `declassify_secret` needs both `CanDeclassify` and `CanReadSecret`.
+  - DID/TypeDID payloads and prompts are now labeled `Sensitive`
+    (confidential messages, not credentials), so existing `CanReadSensitive`
+    callers keep working.
+  - Marciana gains `MemoryVault::reveal_secret`, and ODRL gains the
+    `read_secret` action.
+  - In Lean, `secret_eq_sensitive` is replaced by `secret_strictly_above`,
+    `reveal_secret_needs_readSecret` and `declassifySecret_authorized`, and
+    the lattice goldens gain the new edges.
 - **Fix:** `SemanticDecisionReceipt` accepts `sha256:` digests only in
   lowercase hex, matching cognition receipts, so a digest has one spelling.
 - **Fix (graph policy, T3):** in an allow rule, a `path_exists` condition

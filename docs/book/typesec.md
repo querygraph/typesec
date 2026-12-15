@@ -129,7 +129,7 @@ and they cannot call the unchecked constructor. They must ask a policy engine.
 
 Second, permission types are sealed. The `Permission` trait is implemented by
 Typesec's own marker types, such as `CanRead`, `CanWrite`, `CanDelete`,
-`CanReadInternal`, `CanReadSensitive`, `AiCanInfer`, `AiCanTrain`, and
+`CanReadInternal`, `CanReadSensitive`, `CanReadSecret`, `AiCanInfer`, `AiCanTrain`, and
 `AiCanExfiltrate`.
 External crates cannot invent `CanDoAnything` and use it as a back door.
 
@@ -294,7 +294,7 @@ typesec-wasm      JavaScript/TypeScript tool guards and the in-memory WASM vault
 The integration layer also includes an initial DID messaging boundary. DIDs are
 used as verifiable subjects and key-discovery handles, while policy still flows
 through `PolicyEngine`. A DID-wrapped prompt can be verified, decrypted into a
-`SecureValue<Secret, String, GenericResource>`, and sent to Ollama only after
+`SecureValue<Sensitive, String, GenericResource>`, and sent to Ollama only after
 Typesec mints both the sensitive-read and AI-inference capabilities. The local
 implementation uses `Ed25519DidKeyStore` for Ed25519 signatures, X25519 key
 agreement, and ChaCha20-Poly1305 payload encryption. A deterministic
@@ -505,15 +505,20 @@ code a first-class way to keep sensitive data opaque while still doing useful
 work with it.
 
 Extraction is limited to explicit release paths. `SecureValue<Public, T, R>` can
-be unwrapped with `into_public`. `SecureValue<Internal, T, R>` can be revealed
-with a `Capability<CanReadInternal, R>`, while sensitive and secret data still
-require `Capability<CanReadSensitive, R>`. To lower the label, code must hold:
+be unwrapped with `into_public`. `reveal` takes a capability whose permission
+reveals the label (the sealed `Reveals<L>` relation): `CanReadInternal` or higher
+for `Internal`, `CanReadSensitive` or higher for `Sensitive`, and only
+`CanReadSecret` for `Secret`. Nothing implies `CanReadSecret`, so no existing
+grant reaches secrets; policies must name `read_secret`. Revealing a secret with
+`CanReadSensitive` is a compile error. To lower the label, code must hold:
 
 ```rust
 Capability<CanDeclassify, R>
 ```
 
-That makes declassification visible at the call site and in the policy log.
+and, for a `Secret`, also `Capability<CanReadSecret, R>` (`declassify_secret`
+takes both). That makes declassification visible at the call site and in the
+policy log.
 
 ## Resources
 
@@ -807,7 +812,7 @@ DID envelope arrives
   -> DidKeyStore verifies the complete length-framed envelope transcript
   -> DidKeyStore decrypts for the local recipient DID
   -> DidMessageGateway returns VerifiedDidPrompt
-  -> prompt is SecureValue<Secret, String, GenericResource>
+  -> prompt is SecureValue<Sensitive, String, GenericResource>
   -> PolicyEngine mints AiCanInfer and CanReadSensitive capabilities
   -> DidOllamaClient sends plaintext to Ollama
 ```
@@ -816,7 +821,7 @@ The important detail is the `SecureValue` boundary. The decrypted prompt is not
 returned as an ordinary string. It becomes:
 
 ```rust
-SecureValue<Secret, String, GenericResource>
+SecureValue<Sensitive, String, GenericResource>
 ```
 
 That means the client must hold a sensitive-read capability to reveal it:
@@ -1590,7 +1595,8 @@ The following limits are equally part of the contract:
 - Quarantine exclusion is the safe default, but mandatory audited
   `CanDeclassify` promotion and quarantine propagation through every derived
   record are not complete.
-- `CanReadSensitive` reveals through `Sensitive`; `Secret` remains sealed.
+- `CanReadSensitive` reveals through `Sensitive`; `Secret` records need
+  `reveal_secret` with `CanReadSecret`.
 
 These limits are not reasons to weaken the v1 claim. They make the claim
 reviewable: Lido delivers governed, persistent agent memory with a tested
@@ -1658,7 +1664,7 @@ capability path:
 ```text
 DidResolver  -> DidDocument
 DidKeyStore  -> verify/decrypt envelope
-Gateway      -> SecureValue<Secret, String, GenericResource>
+Gateway      -> SecureValue<Sensitive, String, GenericResource>
 PolicyEngine -> Capability<AiCanInfer, _> and Capability<CanReadSensitive, _>
 Ollama       -> receives plaintext only after typed authority exists
 ```
@@ -1667,7 +1673,7 @@ TypeDID extends that DID boundary from prompt-only messages to agent
 communications. `TypeDidProfile` negotiates the secure envelope profile,
 `TypeDidConversation` binds the outer task, session, or room id plus protocol,
 mode, and profile into the envelope signature, and `TypeDidGateway` opens
-encrypted opaque payload bytes as `SecureValue<Secret, Vec<u8>,
+encrypted opaque payload bytes as `SecureValue<Sensitive, Vec<u8>,
 GenericResource>`. Transport adapters such as `A2aTypeDidAdapter`,
 `AcpTypeDidAdapter`, `BandSecureEnvelopeAdapter`, and `HttpTypeDidAdapter` keep
 A2A, ACP, BAND, and HTTPS responsible for their own lifecycle while TypeDID

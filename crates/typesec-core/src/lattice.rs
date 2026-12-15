@@ -12,8 +12,9 @@
 //! CanWriteSensitive ──► CanWrite ─────────────► CanRead
 //!         │                                      ▲
 //!         └──► CanReadSensitive ──► CanReadInternal
-//!                         │              │
-//!                         └──────────────┘
+//!                 ▲       │              │
+//!                 │       └──────────────┘
+//! CanReadSecret ──┘   (CanReadSecret: nothing implies it)
 //!
 //! CanDelete ──────────────────────────► CanRead
 //! CanDelegate ────────────────────────► CanRead
@@ -41,7 +42,7 @@ use crate::{
     capability::Capability,
     permissions::{
         AiCanExfiltrate, AiCanInfer, AiCanTrain, CanDeclassify, CanDelegate, CanDelete, CanRead,
-        CanReadInternal, CanReadSensitive, CanWrite, CanWriteSensitive,
+        CanReadInternal, CanReadSecret, CanReadSensitive, CanWrite, CanWriteSensitive,
     },
     policy::{PolicyEngine, PolicyResult, RequestContext},
 };
@@ -94,6 +95,10 @@ lattice! {
     // CanReadSensitive → CanReadInternal, CanRead
     CanReadSensitive => CanReadInternal,
     CanReadSensitive => CanRead,
+    // CanReadSecret → CanReadSensitive, CanReadInternal, CanRead
+    CanReadSecret => CanReadSensitive,
+    CanReadSecret => CanReadInternal,
+    CanReadSecret => CanRead,
     // CanWriteSensitive → CanWrite, CanReadSensitive, CanReadInternal, CanRead
     CanWriteSensitive => CanWrite,
     CanWriteSensitive => CanReadSensitive,

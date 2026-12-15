@@ -9,7 +9,7 @@ use typesec_core::{CanDelete, CanRead, CanReadSensitive, CanWrite, Capability};
 const POLICY: &str = r#"
 roles:
   - name: keeper
-    permissions: [read, write, delete, read_sensitive]
+    permissions: [read, write, delete, read_sensitive, read_secret]
     resources: ["memory/**"]
   - name: reader
     permissions: [read]
@@ -858,4 +858,28 @@ fn text_recall_is_not_a_content_oracle_above_the_ceiling() {
         )
         .unwrap();
     assert_eq!(redacted.len(), 1);
+}
+
+#[test]
+fn secret_records_reveal_only_with_read_secret() {
+    use typesec_core::{CanReadSecret, CanReadSensitive};
+    let space = MemorySpace::new("user:alice", "keys");
+    let vault = vault();
+    let write: Capability<CanWrite, _> = cap("agent:keeper", &space);
+    let sensitive: Capability<CanReadSensitive, _> = cap("agent:keeper", &space);
+    let secret: Capability<CanReadSecret, _> = cap("agent:keeper", &space);
+    let id = vault
+        .remember(
+            &space,
+            &write,
+            draft("api key sk-123", Provenance::Operator).with_label(Label::Secret),
+        )
+        .unwrap();
+    let ctx = RequestContext::default();
+    assert!(matches!(
+        vault.reveal(&space, &sensitive, &id, &ctx),
+        Err(MemoryError::AboveCeiling { .. })
+    ));
+    let content = vault.reveal_secret(&space, &secret, &id, &ctx).unwrap();
+    assert_eq!(content.text, "api key sk-123");
 }
