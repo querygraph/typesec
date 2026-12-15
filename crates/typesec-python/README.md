@@ -23,6 +23,8 @@ pydantic_ai,mcp}`. Tools without a declared binding are **denied by default**;
 bindings can scope the resource per call (`resource_arg`), require arguments,
 and constrain argument values with globs.
 
-Build from source: `maturin develop` in `crates/typesec-python` of the
+The native layer is the OxCaml runtime (`oxcaml/` in the repository), loaded
+with `ctypes`. Build from source with `pip install crates/typesec-python` from
+a checkout of the
 [typesec repository](https://github.com/querygraph/typesec); the full guide is
 `docs/agent-interop.md` there.

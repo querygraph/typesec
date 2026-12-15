@@ -128,8 +128,8 @@ permissions work per call.
 Runnable end-to-end demo (all four dialects, no SDKs or credentials needed):
 
 ```bash
-uv run maturin develop -m crates/typesec-python/Cargo.toml
-uv run python examples/agent_interop_demo.py
+(cd oxcaml && opam exec --switch 5.4.0+ox -- dune build)
+PYTHONPATH=crates/typesec-python/python python examples/agent_interop_demo.py
 ```
 
 ## Security posture

@@ -1,7 +1,8 @@
 """Typesec: type-level security for AI agents.
 
-The Rust core compiles a policy (RBAC / ODRL / graph YAML) once and answers
-every decision; this package is the Python face of it:
+The native core (the OxCaml runtime, ``typesec._native``) compiles a policy
+(RBAC / ODRL / graph YAML) once and answers every decision; this package is
+the Python face of it:
 
 - :class:`TypesecGate` — subject/action/resource decisions.
 - :class:`ToolGate` — deny-by-default guarding of framework tool calls

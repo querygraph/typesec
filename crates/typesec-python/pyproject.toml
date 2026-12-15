@@ -1,6 +1,8 @@
 [build-system]
-requires = ["maturin>=1.8,<2"]
-build-backend = "maturin"
+# The native layer is the OxCaml runtime (../../oxcaml), loaded with ctypes;
+# setup.py builds it with dune on the OxCaml switch and ships the .so.
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "typesec"
@@ -15,14 +17,19 @@ classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Rust",
+    "Programming Language :: OCaml",
     "Topic :: Security",
 ]
 
 [project.urls]
 Repository = "https://github.com/querygraph/typesec"
 
-[tool.maturin]
-module-name = "typesec._native"
-python-source = "python"
-features = ["extension-module"]
+[tool.setuptools]
+package-dir = { "" = "python" }
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["python"]
+
+[tool.setuptools.package-data]
+typesec = ["typesec_native.so"]

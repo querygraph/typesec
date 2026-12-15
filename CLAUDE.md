@@ -29,7 +29,8 @@ typesec-core      foundation: Capability<P,R>, Permission markers (sealed),
    │                        DID/TypeDID (real ed25519/x25519/chacha20poly1305 crypto)
    └─ typesec-macro        #[derive(TypesecRole)], policy! DSL
 typesec-cli       validate / check / generate / run (clap)
-typesec-python    typesec_native PyO3 cdylib (maturin)
+typesec-python    PyO3 cdylib — now the Rust *reference* for the Python API;
+                  the shipped `typesec._native` is the OxCaml port (oxcaml/)
 typesec           umbrella facade re-exporting the above (feature-gated)
 ```
 
@@ -52,7 +53,9 @@ cargo bench -p typesec-{core,rbac,odrl}
 cargo fuzz run rbac_yaml         # from fuzz/ (excluded crate)
 ```
 
-Python bindings: `maturin develop` in `crates/typesec-python` (see README).
+Python bindings: `typesec._native` is a ctypes shim over `oxcaml/` →
+`typesec_native.so` (`opam exec --switch 5.4.0+ox -- dune build` in `oxcaml/`,
+or `pip install crates/typesec-python`). See the OxCaml section below.
 The book renders via `docs/book/build.sh` (Pandoc → EPUB/PDF/MOBI; see
 `docs/book/PUBLISH.md`). Toolchain: rustc 1.96, pinned via `rust-toolchain.toml`.
 CI (`.github/workflows/ci.yml`) runs fmt/clippy/test + a bench smoke.
@@ -387,6 +390,23 @@ Findings from that review (each fix gets its own commit; struck = fixed):
   — fixed (refused, not normalized).
 - **[D] design:** ~~`Secret` reveal authority = `Sensitive`~~ — fixed (`CanReadSecret`,
   Lean `secret_strictly_above`); ~~`path_exists(x,x)` true for non-nodes~~ — fixed for allow rules.
+
+## OxCaml port (2026-12-14)
+
+`oxcaml/` ports the authorization core and the whole Python-facing surface to
+OxCaml (switch `5.4.0+ox`; stock OCaml is not targeted). The Python package
+keeps its API, and only `typesec._native` changed. The Rust workspace stays the
+reference and the differential oracle. Keep these at **0 behavior
+differences** when changing either side:
+- `oxcaml/test/differential.py`: build the PyO3 extension with `cargo rustc -p
+  typesec-python --release --features extension-module --lib` (macOS: `-- -C
+  link-arg=-undefined -C link-arg=dynamic_lookup`), then run the corpus under
+  both backends and `--compare` the outputs;
+- `oxcaml/test/cli_differential.py <rust typesec> <typesec.exe>`.
+
+`dune test` replays `proofs/lean/golden/` and runs the compile-fail guards in
+`test/negative/`. Scope, deliberate fail-closed differences and what is not
+ported: `oxcaml/README.md`.
 
 ## Releases
 

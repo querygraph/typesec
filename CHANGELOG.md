@@ -36,6 +36,13 @@ by release version, then by the date the logical change landed.
   behavior differences. The OxCaml YAML subset refuses anchors, tags and
   block scalars (fail closed). The scope and what is not ported are listed in
   `oxcaml/README.md`.
+- Back the Python package with the OxCaml port. `typesec._native` is now a
+  `ctypes` shim over `typesec_native.so`. It keeps the classes, signatures,
+  exception types and messages, and `Decision` reprs of the PyO3 module. The
+  package builds with setuptools: `setup.py` runs dune on the OxCaml switch
+  and ships one `py3-none-<platform>` wheel. Build instructions in the
+  READMEs, examples and tests now use dune or pip instead of maturin. The
+  PyO3 crate stays in the workspace as the reference oracle.
 - **Security (breaking): `Secret` is now strictly stronger than
   `Sensitive`.**
   - New permission `CanReadSecret` (`read_secret`). It implies

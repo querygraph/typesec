@@ -371,7 +371,8 @@ Typesec gate, a LangChain-style adapter, and a Pydantic AI v2 adapter. The
 Pydantic path exposes a dependency-injected tool wrapper plus a capability spec
 that production code can turn into `pydantic_ai.capabilities.Capability` for
 `Agent(..., capabilities=[...])`. The native Python module lives in
-`crates/typesec-python` and can be built with maturin as `typesec_native`.
+`crates/typesec-python`; its native layer is the OxCaml runtime in `oxcaml/`
+(`pip install crates/typesec-python` builds it with dune on the OxCaml switch).
 
 ---
 

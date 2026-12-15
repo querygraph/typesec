@@ -552,13 +552,11 @@ Path:
 crates/typesec-python/
 ```
 
-The PyO3 module exposes `typesec_native.TypesecGate`, `Decision`, `check`, and
-`validate`. Build a local development wheel with:
+The native module `typesec._native` exposes `TypesecGate`, `Decision`, `check`,
+and `validate`, backed by the OxCaml runtime in `oxcaml/`. Build it with:
 
 ```sh
-cd crates/typesec-python
-uv sync --group dev
-uv run maturin develop
+(cd oxcaml && opam exec --switch 5.4.0+ox -- dune build)   # or: pip install crates/typesec-python
 ```
 
 The source examples do not require this wheel; they use it automatically when

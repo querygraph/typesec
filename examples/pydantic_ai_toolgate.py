@@ -5,7 +5,7 @@ example uses the Rust-backed `typesec.ToolGate` directly — the same
 deny-by-default guard the OpenAI/Anthropic/LangChain/MCP dialects share —
 inside a live Pydantic AI agent run over `TestModel` (no credentials needed):
 
-    uv run maturin develop -m crates/typesec-python/Cargo.toml
+    (cd oxcaml && opam exec --switch 5.4.0+ox -- dune build)   # or: pip install crates/typesec-python
     uv run python examples/pydantic_ai_toolgate.py
 
 The tool asks the gate before touching the resource; a denied subject gets a
@@ -27,7 +27,7 @@ try:
 except ImportError as exc:  # pragma: no cover
     raise SystemExit(
         "typesec is not installed in this environment.\n"
-        "Build it first:  uv run maturin develop -m crates/typesec-python/Cargo.toml"
+        "Build it first:  (cd oxcaml && opam exec --switch 5.4.0+ox -- dune build)"
     ) from exc
 
 

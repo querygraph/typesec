@@ -8,7 +8,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "maturin>=1.8,<2",
+    "setuptools>=68",
 ]
 
 [tool.uv]

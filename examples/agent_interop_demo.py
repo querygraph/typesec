@@ -4,7 +4,7 @@ The demo speaks each framework's *wire shape* directly (the JSON the OpenAI,
 Anthropic, LangChain, and Pydantic AI SDKs put on the wire for tool calls), so
 it needs no provider SDKs and no credentials — only the native bindings:
 
-    uv run maturin develop -m crates/typesec-python/Cargo.toml
+    (cd oxcaml && opam exec --switch 5.4.0+ox -- dune build)   # or: pip install crates/typesec-python
     uv run python examples/agent_interop_demo.py
 
 Every framework payload funnels into the same `ToolGate`:
@@ -26,7 +26,7 @@ try:
 except ImportError as exc:  # pragma: no cover
     raise SystemExit(
         "typesec is not installed in this environment.\n"
-        "Build it first:  uv run maturin develop -m crates/typesec-python/Cargo.toml"
+        "Build it first:  (cd oxcaml && opam exec --switch 5.4.0+ox -- dune build)"
     ) from exc
 
 

@@ -2,8 +2,8 @@
 
 Run from the repository root with:
 
-    uv run maturin develop -m crates/typesec-python/Cargo.toml
-    uv run python -m unittest discover -s tests/python
+    (cd oxcaml && opam exec --switch 5.4.0+ox -- dune build)
+    PYTHONPATH=crates/typesec-python/python python -m unittest discover -s tests/python
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ try:
     from typesec.adapters import pydantic_ai as pydantic_ai_adapter
 
     HAVE_NATIVE = True
-except ImportError:  # pragma: no cover - environment without maturin develop
+except ImportError:  # pragma: no cover - environment without the native library
     HAVE_NATIVE = False
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -34,7 +34,7 @@ BINDINGS = [
 ]
 
 
-@unittest.skipUnless(HAVE_NATIVE, "typesec native module not built (run maturin develop)")
+@unittest.skipUnless(HAVE_NATIVE, "typesec native library not built (dune build in oxcaml/)")
 class ToolGatePackageTests(unittest.TestCase):
     def setUp(self) -> None:
         self.gate = ToolGate.from_file(str(POLICY_PATH), BINDINGS, "rbac")
@@ -96,7 +96,7 @@ class ToolGatePackageTests(unittest.TestCase):
 
 
 
-@unittest.skipUnless(HAVE_NATIVE, "typesec native module not built (run maturin develop)")
+@unittest.skipUnless(HAVE_NATIVE, "typesec native library not built (dune build in oxcaml/)")
 class MemoryGateTests(unittest.TestCase):
     POLICY = """
 roles:
