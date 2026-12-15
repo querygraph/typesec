@@ -386,7 +386,7 @@ Findings from that review (each fix gets its own commit; struck = fixed):
   ~~per-argument resources not path-normalized (`code/../x` matches `code/*`)~~
   — fixed (refused, not normalized).
 - **[D] design:** `Secret` reveal authority = `Sensitive` (Lean
-  `secret_eq_sensitive`); `path_exists(x,x)` true for non-nodes.
+  `secret_eq_sensitive`); ~~`path_exists(x,x)` true for non-nodes~~ — fixed for allow rules.
 
 ## Releases
 

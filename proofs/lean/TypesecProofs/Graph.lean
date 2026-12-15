@@ -179,4 +179,37 @@ condition is satisfied by *any* subject whose id is literally `team-x`,
 with no edges at all. Subject ids and node ids share one namespace. -/
 theorem pathExists_trivial (fuel n) : pathExists [] fuel n n = true := by simp [pathExists]
 
+/-- The fix, `path_matches` (Rust `eval.rs`): for an allow rule (`granting`)
+the zero-length path needs its endpoint to be a graph node; deny rules keep
+the unconditional reflexive case so the fix never makes a deny fire less. -/
+def pathMatches (nodes : List String) (edges : List (String × String)) (fuel : Nat)
+    (granting : Bool) (src dst : String) : Bool :=
+  if granting && src == dst && !nodes.contains src then false
+  else pathExists edges fuel src dst
+
+/-- **An allow rule's path condition is sound and grounded**: it implies a real
+path, and a reflexive one implies the node exists. -/
+theorem pathMatches_granting_sound (nodes edges fuel src dst)
+    (h : pathMatches nodes edges fuel true src dst = true) :
+    Reach edges src dst ∧ (src = dst → src ∈ nodes) := by
+  unfold pathMatches at h
+  split at h
+  · exact absurd h (by simp)
+  · rename_i hc
+    refine ⟨pathExists_sound _ _ _ _ h, ?_⟩
+    intro heq
+    subst heq
+    simpa using hc
+
+/-- The T3 witness no longer grants: a non-node never satisfies its own
+reflexive allow-rule condition. -/
+theorem pathMatches_ghost (nodes fuel n) (hn : n ∉ nodes) :
+    pathMatches nodes [] fuel true n n = false := by
+  simp [pathMatches, hn]
+
+/-- Deny rules are unchanged by the fix. -/
+theorem pathMatches_deny_eq (nodes edges fuel src dst) :
+    pathMatches nodes edges fuel false src dst = pathExists edges fuel src dst := by
+  simp [pathMatches]
+
 end Typesec.Graph

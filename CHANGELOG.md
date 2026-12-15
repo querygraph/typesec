@@ -17,6 +17,11 @@ by release version, then by the date the logical change landed.
   `lean` CI job that checks the proofs and that the goldens are current.
 - Document the theorem map, trust boundary, and proof-surfaced findings in
   `docs/formal-verification.md`.
+- **Fix (graph policy, T3):** in an allow rule, a `path_exists` condition
+  whose `from` and `to` are the same id holds only if that id is a node in
+  the graph. Deny rules keep the old behavior so they never fire less
+  often. The Lean model gains `pathMatches` with
+  `pathMatches_granting_sound`, `pathMatches_ghost` and `pathMatches_deny_eq`.
 - **Security:** `ToolCallGuard` refuses argument-derived resources and
   glob-constrained argument values that contain `.`, `..` or empty path
   segments, backslashes, or control characters. For example,

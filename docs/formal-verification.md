@@ -55,7 +55,7 @@ Out of scope:
 | `SecureValue` | `core/src/secure_value.rs`, `label.rs`, `typestate.rs` | `join_lub`, `join_comm`, `join_assoc`, `join_idem`; `zip_label`.<br>`reveal_authorized` and `declassify_authorized`: an active capability for the same resource, backed by an Allow.<br>`canObserve_mono`; `canObserve_internal_iff`.<br>`secret_eq_sensitive` (finding T1).<br>Typestate: `subjectOf_nonempty` (the `expect` never panics); `authenticate_needs_verify`. |
 | `Rbac` | `rbac/src/model.rs`, `engine.rs`, `engine/flatten.rs` | `walk_sound` / `flatten_sound`: the cycle-detecting DFS only collects reachable roles.<br>`insert_keyed`: grant keys stay unique, so binary search and linear search agree.<br>`allows_insert`: grant merging is exact.<br>`check_allow_sound`: every Allow is explained by an assignment → role → inheritance chain → permission → matching pattern.<br>`check_never_delegates`; `check_empty_denies`. |
 | `Odrl` | `odrl/src/constraint.rs`, `engine.rs`, `engine/index.rs` | `check_deny_iff`: Deny ⇔ an applicable prohibition.<br>`check_allow_iff`: Allow ⇔ an applicable permission and no applicable prohibition.<br>`check_ignores_duty`; `check_nil` (delegates).<br>`count_numeric` (regression).<br>`check_deny_antitone`, `check_allow_monotone` (fix for T2). |
-| `Graph` | `rbac/src/graph_policy/engine.rs`, `eval.rs` | `check_allow_iff`: deny-overrides and deny by default.<br>`check_never_delegates`.<br>`pathExists_sound`: the BFS answer `true` implies a real path.<br>`pathExists_trivial` (finding T3). |
+| `Graph` | `rbac/src/graph_policy/engine.rs`, `eval.rs` | `check_allow_iff`: deny-overrides and deny by default.<br>`check_never_delegates`.<br>`pathExists_sound`: the BFS answer `true` implies a real path.<br>`pathExists_trivial` (finding T3); the fix `pathMatches_granting_sound`, `pathMatches_ghost`, `pathMatches_deny_eq`. |
 | `Guard` | `agent/src/interop/guard.rs` | `check_allowed_iff`: Allow ⇔ bound ∧ args valid ∧ resource resolved ∧ engine Allow; Delegate is never allowed.<br>`unbound_denied`.<br>`end_to_end`: a tool call allowed through `DenyOverrides[RBAC, ODRL]` has an RBAC grant chain and no applicable ODRL prohibition. |
 
 ## Findings the proofs surfaced
@@ -77,9 +77,12 @@ Out of scope:
     to every resource.
   - Proved: `check_deny_antitone` (a Deny survives withholding context) and
     `check_allow_monotone` (withholding context never creates an Allow).
-- **T3 (low).** `path_exists(x, x)` is `true` even if `x` is not a graph node,
-  so a path condition is satisfied by any subject whose id equals the target
-  node id.
+- **T3 (low, fixed).** `path_exists(x, x)` is `true` even if `x` is not a
+  graph node, so a path condition was satisfied by any subject whose id
+  equals the target node id. Fixed in `path_matches`: an allow rule's
+  reflexive condition now needs a real node (`pathMatches_granting_sound`,
+  `pathMatches_ghost`). Deny rules keep the reflexive case so they never fire
+  less (`pathMatches_deny_eq`).
 - **Confirmed sound.** `AllowIfAll` is "all *non-delegating* engines allow"
   (`allowIfAll_ignores_delegate`). This matches its doc comment, but it is
   weaker than the name suggests; prefer `DenyOverrides` when a silent engine

@@ -327,3 +327,64 @@ fn load_rejects_graph_that_violates_company_schema() {
         "a schema-violating endpoint label must be rejected at load"
     );
 }
+
+/// Regression (Lean `pathExists_trivial`, T3): an allow rule's reflexive
+/// path condition was satisfied by an id that is not a graph node.
+#[test]
+fn reflexive_path_needs_a_real_node_for_allow_rules() {
+    let yaml = r#"
+graph_policy:
+  graph:
+    nodes:
+      - id: agent:known
+        label: Agent
+    edges: []
+  rules:
+    - subject: agent:ghost
+      action: read
+      resource: docs/*
+      where:
+        path_exists:
+          from: $subject
+          to: agent:ghost
+          edge: MEMBER_OF
+    - subject: agent:known
+      action: read
+      resource: docs/*
+      where:
+        path_exists:
+          from: $subject
+          to: agent:known
+          edge: MEMBER_OF
+    - effect: deny
+      subject: agent:ghost
+      action: write
+      resource: docs/*
+      where:
+        path_exists:
+          from: $subject
+          to: agent:ghost
+          edge: MEMBER_OF
+    - subject: agent:ghost
+      action: write
+      resource: docs/*
+"#;
+    let engine = GraphPolicyEngine::from_yaml(yaml).expect("policy loads");
+    let check = |subject: &str, action: &str| {
+        engine.check(
+            &SubjectId::from(subject),
+            action,
+            &ResourceId::from("docs/a"),
+        )
+    };
+    assert!(matches!(
+        check("agent:ghost", "read"),
+        PolicyResult::Deny(_)
+    ));
+    assert_eq!(check("agent:known", "read"), PolicyResult::Allow);
+    // Deny rules keep the reflexive case, so they never fire less.
+    assert!(matches!(
+        check("agent:ghost", "write"),
+        PolicyResult::Deny(_)
+    ));
+}

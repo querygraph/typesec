@@ -10,8 +10,8 @@ use grust::prelude::{Direction, Graph, Label, Node, NodeId};
 use typesec_core::glob::GlobPattern;
 
 use super::rule::{
-    GraphConditions, GraphRule, PathCondition, PathDirection, RelationshipCondition, Scalar,
-    TargetCondition,
+    GraphConditions, GraphRule, PathCondition, PathDirection, RelationshipCondition, RuleEffect,
+    Scalar, TargetCondition,
 };
 
 pub(crate) fn rule_matches(
@@ -38,7 +38,13 @@ pub(crate) fn rule_matches(
         return false;
     }
 
-    conditions_match(graph, &rule.conditions, subject, resource)
+    conditions_match(
+        graph,
+        &rule.conditions,
+        subject,
+        resource,
+        rule.effect == RuleEffect::Allow,
+    )
 }
 
 fn conditions_match(
@@ -46,6 +52,7 @@ fn conditions_match(
     conditions: &GraphConditions,
     subject: &str,
     resource: &str,
+    granting: bool,
 ) -> bool {
     if let Some(target) = &conditions.target
         && !target_matches(graph, target, resource)
@@ -58,7 +65,7 @@ fn conditions_match(
         return false;
     }
     if let Some(path) = &conditions.path_exists
-        && !path_matches(graph, path, subject)
+        && !path_matches(graph, path, subject, granting)
     {
         return false;
     }
@@ -124,9 +131,17 @@ fn relationship_matches(graph: &Graph, condition: &RelationshipCondition, resour
     true
 }
 
-fn path_matches(graph: &Graph, condition: &PathCondition, subject: &str) -> bool {
+/// `granting` is true for allow rules. There the empty path from a node to
+/// itself only exists if the node does, so an id absent from the graph does
+/// not satisfy `from == to` (Lean `pathExists_trivial`). Deny rules keep the
+/// unconditional reflexive case, so tightening never makes a deny fire less;
+/// the cycle check likewise keeps it (a self-edge is a cycle either way).
+fn path_matches(graph: &Graph, condition: &PathCondition, subject: &str, granting: bool) -> bool {
     let from = expand_subject(&condition.from, subject);
     let to = expand_subject(&condition.to, subject);
+    if granting && from == to && node_by_id(graph, &from).is_none() {
+        return false;
+    }
     path_exists(
         graph,
         &from,
