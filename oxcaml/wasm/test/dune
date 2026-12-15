@@ -1,0 +1,18 @@
+(test
+ (name wasm_test)
+ (modules wasm_test)
+ (libraries typesec typesec_wasm))
+
+; The OCaml side of differential.py's JSON-lines protocol.
+(executable
+ (name driver)
+ (modules driver)
+ (libraries typesec typesec_wasm))
+
+; The JS shim (js/typesec_wasm.mjs) driven through the native dispatcher.
+; Needs node; set TYPESEC_SKIP_NODE=1 to skip.
+(rule
+ (alias runtest)
+ (enabled_if (<> %{env:TYPESEC_SKIP_NODE=0} 1))
+ (deps ../js/typesec_wasm.mjs)
+ (action (run node %{dep:shim_test.mjs} %{exe:driver.exe})))

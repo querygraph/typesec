@@ -1,0 +1,6 @@
+; typesec-wasm (crates/typesec-wasm): the JS-facing API for policy-gated
+; tool calls and the memory vault, as plain OCaml over strings. js/ binds it
+; to JavaScript for wasm_of_ocaml.
+(library
+ (name typesec_wasm)
+ (libraries typesec typesec_memory typesec_serde))

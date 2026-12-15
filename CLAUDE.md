@@ -393,10 +393,12 @@ Findings from that review (each fix gets its own commit; struck = fixed):
 
 ## OxCaml port (2026-12-14)
 
-`oxcaml/` ports every crate except `typesec-wasm` to OxCaml (switch
-`5.4.0+ox`; stock OCaml is not targeted): core, rbac, odrl, agent, macro (ppx),
-memory, integrations (DID, receipts, JWT, providers, own pure-OCaml crypto,
-not constant time), CLI and umbrella. The Python package keeps its API, and
+`oxcaml/` ports every crate to OxCaml (switch `5.4.0+ox`; stock OCaml is not
+targeted): core, rbac, odrl, agent, macro (ppx), memory, integrations (DID,
+receipts, JWT, providers, own pure-OCaml crypto, not constant time), CLI,
+umbrella and wasm (API + JS classes; compiling to `.wasm` needs
+`wasm_of_ocaml`, not installed on the shared switch, so `wasm/js` is gated
+behind `TYPESEC_WASM=1`). The Python package keeps its API, and
 only `typesec._native` changed. The Rust workspace stays the reference and
 the differential oracle. Keep these at **0 behavior differences** when
 changing either side:
@@ -409,7 +411,7 @@ changing either side:
 Per-area Rust oracles (crypto, JWT, DID/receipts, codegen, core probe) are
 listed in `oxcaml/README.md` § verification; their committed corpora replay in
 `dune test`, which also replays `proofs/lean/golden/` and runs every ported
-trybuild guard. Crate map, fail-closed differences and the wasm gap:
+trybuild guard. Crate map, fail-closed differences and the wasm build:
 `oxcaml/README.md`.
 
 ## Releases

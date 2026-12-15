@@ -153,6 +153,18 @@ by release version, then by the date the logical change landed.
     `---`) is read as an empty mapping, as serde_norway reads it. It now
     fails with "missing field `roles`" or "missing field `policies`" at
     the end of the input.
+- Port `typesec-wasm` to OxCaml (`oxcaml/wasm/`).
+  - What it contains: the `WasmGate` / `WasmToolGate` / `WasmMemoryVault`
+    semantics and a dispatcher in plain OCaml, a one-function
+    js_of_ocaml/wasm_of_ocaml entry, and `typesec_wasm.mjs`, which rebuilds
+    the wasm-bindgen classes, thrown errors included.
+  - Checks: `wasm/test/differential.py` compares the API with the crate's
+    own sources, with the wasm-bindgen layer stripped (`make_oracle.sh`): 0
+    differences over 5 seeds of 4,552 cases. `shim_test.mjs` runs the
+    crate's `smoke.mjs` scenario through the JS classes on node.
+  - Not yet built: compiling to `.wasm` needs `wasm_of_ocaml`, which is not
+    installed on the shared switch, so the entry is gated behind
+    `TYPESEC_WASM=1`.
 - **Security (breaking): `Secret` is now strictly stronger than
   `Sensitive`.**
   - New permission `CanReadSecret` (`read_secret`). It implies

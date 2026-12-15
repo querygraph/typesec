@@ -1,8 +1,7 @@
 # TypeSec in OxCaml
 
-This directory ports the whole Rust TypeSec workspace to OxCaml, except
-`typesec-wasm` (see below). It is also the native layer behind the Python
-package:
+This directory ports the whole Rust TypeSec workspace to OxCaml. It is also
+the native layer behind the Python package:
 - The `typesec` package keeps its API and behavior: `TypesecGate`,
   `ToolGate`, `MemoryGate`, `Decision`, `check`, `validate`, and the
   pure-Python `report` and `adapters`.
@@ -38,7 +37,7 @@ HTTP serving are implemented here.
 | `typesec-cli` | `bin/`, `server/` | every subcommand: check (with `--audit-log`), validate, run, generate, mcp-gate, proxy, memory-serve, replay |
 | `typesec-python` | `native/` + `crates/typesec-python/python/typesec/_native.py` | C ABI `typesec_call(op, json)` and the ctypes shim |
 | `typesec` (umbrella) | `umbrella/` (`typesec_umbrella`, `typesec_umbrella_full`) | default features, and `full` with integrations |
-| `typesec-wasm` | — | not ported; see below |
+| `typesec-wasm` | `wasm/` (`typesec_wasm`), `wasm/js/` | the `WasmGate` / `WasmToolGate` / `WasmMemoryVault` API; the JS classes in `wasm/js/typesec_wasm.mjs` over one exported entry point; see below for building the `.wasm` |
 
 ## Type-level guarantees
 
@@ -71,6 +70,7 @@ against its own tests:
 | JWT/providers | Rust oracle corpus (1,011 replayed in `dune test`, about 36,000 run) | 0 differences |
 | DID/receipts | Rust oracle (about 30,000 requests; both sides open each other's envelopes; re-sealed envelopes, tokens and documents byte-identical) | 0 differences |
 | Memory | all crate tests, plus byte-identical record/proposal/digest JSON | pass |
+| wasm API | `wasm/test/differential.py` against the crate's own `lib.rs`/`memory.rs` with the wasm-bindgen layer stripped (`make_oracle.sh`): 4,552 cases per seed, 5 seeds; `shim_test.mjs` runs the crate's `smoke.mjs` scenario through the JS classes | 0 differences; shim passes |
 
 All the Rust tests of each crate are ported as OCaml tests.
 
@@ -116,16 +116,33 @@ Other differences, listed in each directory's tests and commit history:
 - **HTTP over libcurl.** HTTP goes through the system libcurl, with a 30 s
   timeout and only http/https.
 
-## Not ported: `typesec-wasm`
+## The wasm build
 
-The wasm build needs `wasm_of_ocaml`. On this machine the OxCaml opam
-repository offers `wasm_of_ocaml-compiler 6.3.2+ox`, but it is not
-installed. Installing it needs:
+`typesec-wasm` is ported as two parts:
+- **The API.** `wasm/` holds the semantics and a dispatcher, both plain
+  OCaml, built and tested natively against the Rust crate.
+- **The JS entry.** `wasm/js/` holds the entry, which exports that
+  dispatcher to JavaScript, and `typesec_wasm.mjs`, which rebuilds the
+  wasm-bindgen classes on top of it.
+
+Compiling the entry to `.wasm`/`.js` needs `wasm_of_ocaml`/`js_of_ocaml`.
+The OxCaml opam repository offers `wasm_of_ocaml-compiler 6.3.2+ox`, but it
+is not installed on this machine's `5.4.0+ox` switch. Installing it needs:
 - an `opam update`;
-- cmdliner ≥ 2.0 in the shared `5.4.0+ox` switch;
+- cmdliner ≥ 2.0 in that shared switch;
 - binaryen (`wasm-opt`).
 
-The Rust `typesec-wasm` crate remains the wasm binding.
+So the entry is gated:
+
+```bash
+TYPESEC_WASM=1 opam exec --switch 5.4.0+ox -- dune build @wasm/js/all
+```
+
+Until that build has been run, the compiled module is unverified: the
+dispatcher and the JS classes are tested, the wasm compilation is not.
+
+One expected caveat: memory record ids read `/dev/urandom`, which a browser
+does not have (Rust uses the JS `getrandom` backend).
 
 The Rust workspace stays in the repository as the reference implementation,
 which the differential harnesses compare against.

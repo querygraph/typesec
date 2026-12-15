@@ -1,0 +1,8 @@
+; The JavaScript/wasm entry. It needs js_of_ocaml and wasm_of_ocaml, which
+; the 5.4.0+ox switch on this machine does not have, so it builds only when
+; asked:  TYPESEC_WASM=1 opam exec --switch 5.4.0+ox -- dune build @wasm/js/all
+(executable
+ (name typesec_wasm_js)
+ (modes js wasm)
+ (enabled_if (= %{env:TYPESEC_WASM=0} 1))
+ (libraries typesec_wasm js_of_ocaml))
