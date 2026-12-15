@@ -17,6 +17,11 @@ by release version, then by the date the logical change landed.
   `lean` CI job that checks the proofs and that the goldens are current.
 - Document the theorem map, trust boundary, and proof-surfaced findings in
   `docs/formal-verification.md`.
+- **Security:** `TypeDidGateway::with_profiles` enforces the offered TypeDID
+  profile on receipt — known profile id, mode and transport, policy action,
+  required claims, and `max_payload_bytes` — so a peer that skips
+  `SecureEnvelopeAdapter::wrap` is no longer exempt. New
+  `DidError::ProfileNotOffered`.
 - **Security:** the DID/TypeDID gateway rejects non-canonical (uppercase)
   hex in `signature`, `nonce`, and `ciphertext`; a re-cased signature used to
   verify under a fresh replay key, so an envelope could be replayed. It also

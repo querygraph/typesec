@@ -342,3 +342,68 @@ fn typedid_signature_covers_conversation_metadata() {
         Err(DidError::InvalidSignature)
     ));
 }
+
+/// A sender that does not honor the receiver's profile (here: it wraps
+/// against a looser profile) is rejected by a gateway enforcing its own.
+#[test]
+fn gateway_enforces_offered_profile_obligations() {
+    let (alice, agent, resolver, keys) = fixture();
+    let loose = vec![TypeDidProfile::ed25519_x25519_chacha20()];
+    let payload = br#"{"text":"a payload larger than eight bytes"}"#;
+    let envelope = A2aTypeDidAdapter
+        .wrap(
+            TypeDidWrapRequest {
+                id: "a2a-profile".to_owned(),
+                from: alice.clone(),
+                to: agent.clone(),
+                conversation_id: "task/profile".to_owned(),
+                mode: TypeDidMode::RequestReply,
+                body: profiled_body(DidMessageBody::agent_delegate("room/acme", "secret")),
+                payload,
+                local_profiles: &loose,
+                remote_profiles: &loose,
+            },
+            &resolver,
+            &keys,
+        )
+        .expect("wrapped envelope");
+    let resolver = Arc::new(resolver);
+    let keys = Arc::new(keys);
+    let gateway = |profile: TypeDidProfile| {
+        TypeDidGateway::new(resolver.clone(), keys.clone(), agent.clone())
+            .with_profiles(vec![profile])
+    };
+
+    let mut small = loose[0].clone();
+    small.max_payload_bytes = Some(8);
+    assert!(matches!(
+        gateway(small).open_message(&envelope),
+        Err(DidError::PayloadTooLarge { max: 8, .. })
+    ));
+
+    let mut no_actions = loose[0].clone();
+    no_actions.policy_actions.clear();
+    assert!(matches!(
+        gateway(no_actions).open_message(&envelope),
+        Err(DidError::ActionNotNegotiated(_))
+    ));
+
+    let mut more_claims = loose[0].clone();
+    more_claims.required_claims.push("tenant".to_owned());
+    assert!(matches!(
+        gateway(more_claims).open_message(&envelope),
+        Err(DidError::MissingRequiredClaim(claim)) if claim == "tenant"
+    ));
+
+    let mut other = loose[0].clone();
+    other.id = "some-other-profile".to_owned();
+    assert!(matches!(
+        gateway(other).open_message(&envelope),
+        Err(DidError::ProfileNotOffered(_))
+    ));
+
+    // The profile the sender actually honored opens fine.
+    gateway(loose[0].clone())
+        .open_message(&envelope)
+        .expect("offered profile accepts");
+}

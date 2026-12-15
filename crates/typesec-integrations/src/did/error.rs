@@ -134,6 +134,10 @@ pub enum DidError {
     /// A claim required by the negotiated profile is absent.
     #[error("TypeDID required claim is missing: {0}")]
     MissingRequiredClaim(String),
+    /// The envelope names a TypeDID profile (or a protocol/mode under it) that
+    /// this gateway does not offer.
+    #[error("TypeDID profile is not offered by this gateway: {0}")]
+    ProfileNotOffered(String),
     /// The configured replay authority failed closed.
     #[error("TypeDID replay authority failed: {0}")]
     ReplayStore(String),

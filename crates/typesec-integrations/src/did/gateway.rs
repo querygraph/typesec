@@ -17,7 +17,7 @@ use super::error::DidError;
 use super::identifier::Did;
 use super::keystore::DidKeyStore;
 use super::replay::{InMemoryReplayStore, ReplayStore};
-use super::typedid::{TypeDidConversation, TypeDidMode};
+use super::typedid::{TypeDidConversation, TypeDidMode, TypeDidProfile};
 
 /// Verified and decrypted TypeDID agent message.
 ///
@@ -244,6 +244,36 @@ fn validate_typedid_message(envelope: &DidEnvelope) -> Result<TypeDidConversatio
         .ok_or(DidError::MissingTypeDidMetadata)
 }
 
+/// Receiver-side profile obligations; returns the payload cap to apply after
+/// decryption.
+fn enforce_profile(
+    profiles: &[TypeDidProfile],
+    envelope: &DidEnvelope,
+    conversation: &TypeDidConversation,
+) -> Result<Option<usize>, DidError> {
+    let profile = profiles
+        .iter()
+        .find(|profile| profile.id == conversation.profile)
+        .ok_or_else(|| DidError::ProfileNotOffered(conversation.profile.clone()))?;
+    if !profile.modes.contains(&conversation.mode)
+        || !profile.transport_bindings.contains(&conversation.protocol)
+    {
+        return Err(DidError::ProfileNotOffered(format!(
+            "{} over {}",
+            conversation.profile, conversation.protocol
+        )));
+    }
+    if !profile.policy_actions.contains(&envelope.body.action) {
+        return Err(DidError::ActionNotNegotiated(envelope.body.action.clone()));
+    }
+    for claim in &profile.required_claims {
+        if !envelope.body.claims.contains_key(claim) {
+            return Err(DidError::MissingRequiredClaim(claim.clone()));
+        }
+    }
+    Ok(profile.max_payload_bytes)
+}
+
 /// Verifies DID envelopes and converts encrypted payloads into `SecureValue`s.
 pub struct DidMessageGateway {
     resolver: Arc<dyn DidResolver>,
@@ -425,6 +455,11 @@ pub(super) struct OpenedDidEnvelope {
 /// Verifies TypeDID envelopes and protects arbitrary agent payload bytes.
 pub struct TypeDidGateway {
     inner: DidMessageGateway,
+    /// Profiles this gateway offers. When set, every received message must
+    /// name one of them and satisfy its obligations (actions, required
+    /// claims, payload cap, mode, transport) — the same checks a cooperative
+    /// sender applies in `SecureEnvelopeAdapter::wrap`.
+    profiles: Option<Vec<TypeDidProfile>>,
 }
 
 impl TypeDidGateway {
@@ -436,7 +471,17 @@ impl TypeDidGateway {
     ) -> Self {
         Self {
             inner: DidMessageGateway::new(resolver, key_store, recipient),
+            profiles: None,
         }
+    }
+
+    /// Enforce the obligations of the profiles this gateway offers on every
+    /// received message. Without this, a peer that skips
+    /// `SecureEnvelopeAdapter::wrap` is not held to any negotiated profile.
+    #[must_use]
+    pub fn with_profiles(mut self, profiles: Vec<TypeDidProfile>) -> Self {
+        self.profiles = Some(profiles);
+        self
     }
 
     /// Use a shared replay authority for this TypeDID gateway.
@@ -448,7 +493,24 @@ impl TypeDidGateway {
 
     /// Verify, decrypt, and protect a TypeDID message envelope.
     pub fn open_message(&self, envelope: &DidEnvelope) -> Result<VerifiedTypeDidMessage, DidError> {
-        let (opened, conversation) = self.inner.open_bytes(envelope, validate_typedid_message)?;
+        let profiles = self.profiles.as_deref();
+        let (opened, (conversation, max_payload)) =
+            self.inner.open_bytes(envelope, |envelope| {
+                let conversation = validate_typedid_message(envelope)?;
+                let max_payload = match profiles {
+                    Some(profiles) => enforce_profile(profiles, envelope, &conversation)?,
+                    None => None,
+                };
+                Ok((conversation, max_payload))
+            })?;
+        if let Some(max) = max_payload
+            && opened.plaintext.len() > max
+        {
+            return Err(DidError::PayloadTooLarge {
+                size: opened.plaintext.len(),
+                max,
+            });
+        }
         Ok(VerifiedTypeDidMessage {
             subject: opened.subject,
             message_ref: opened.message_ref,
