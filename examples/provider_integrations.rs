@@ -30,7 +30,7 @@ async fn main() {
     println!("=== typesec OAuth Provider Integration Demo ===\n");
 
     let workos_http = StaticHttpClient::new().with_response(
-        "https://api.workos.test/authorization/organization_memberships/user@example.com/check",
+        "https://api.workos.test/authorization/organization_memberships/user%40example.com/check",
         json!({ "authorized": true }),
     );
     let arcade_http = StaticHttpClient::new().with_response(

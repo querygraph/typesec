@@ -7,6 +7,11 @@ by release version, then by the date the logical change landed.
 
 ### 2026-12-14
 
+- Fix `examples/provider_integrations.rs`, which panicked once the WorkOS
+  engine began percent-encoding the subject in its URL. Its mock HTTP
+  response is now keyed on the encoded URL (`user%40example.com`). CI
+  compiles the examples but does not run them.
+
 - Add a Lean 4 formalization of the authorization core (`proofs/lean`):
   combinators, permission lattice, capability minting/coercion/expiry/
   revocation, labeled values, agent typestate, RBAC, ODRL, graph policy, and
