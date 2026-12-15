@@ -1,0 +1,8 @@
+; Known-answer tests (official RFC / FIPS vectors) and a differential replay
+; of answers produced by the exact Rust crates typesec-integrations uses.
+(tests
+ (names vectors differential)
+ (modules th vectors vectors_ec differential)
+ (libraries typesec_crypto yojson)
+ (deps
+  (glob_files data/*)))

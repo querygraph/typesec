@@ -1,0 +1,6 @@
+; Pure-OCaml cryptography for the typesec-integrations port (DID/TypeDID
+; envelopes, signed decision receipts, JWT/OIDC verification). Bignum
+; arithmetic is Zarith (GMP): NOT constant time — see README.md.
+(library
+ (name typesec_crypto)
+ (libraries zarith))

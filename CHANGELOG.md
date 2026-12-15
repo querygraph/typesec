@@ -79,6 +79,19 @@ by release version, then by the date the logical change landed.
     unchanged.
   - Two fail-closed fixes came out of the port: an overflow check on
     lineage/budget arithmetic, and the redacted proposal `Debug` text.
+- Add `oxcaml/crypto/`, pure-OCaml cryptography on zarith for the
+  integrations port. It provides:
+  - hashing: SHA-256/384/512, HMAC and MGF1;
+  - base64;
+  - Curve25519 and AEAD: Ed25519 (dalek `verify` semantics), X25519,
+    ChaCha20-Poly1305;
+  - JWT verification: RSA PKCS#1 v1.5/PSS (ring's key rules) and ECDSA
+    P-256/P-384.
+
+  Tests: 868 checks against official vectors and a replayed corpus of
+  answers from the Rust crates themselves. Not constant time: Ed25519
+  signing, X25519 and Poly1305 have timing side channels (see
+  `oxcaml/crypto/README.md`).
 - **Security (breaking): `Secret` is now strictly stronger than
   `Sensitive`.**
   - New permission `CanReadSecret` (`read_secret`). It implies
