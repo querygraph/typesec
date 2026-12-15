@@ -1,0 +1,7 @@
+; The Python bridge: a shared object exposing a two-function C ABI
+; (typesec_call / typesec_free) that typesec/_native.py loads with ctypes.
+(executable
+ (name typesec_native)
+ (modes (native shared_object))
+ (foreign_stubs (language c) (names capi))
+ (libraries typesec threads.posix))

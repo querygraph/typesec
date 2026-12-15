@@ -1,0 +1,4 @@
+(executable
+ (name typesec)
+ (public_name typesec)
+ (libraries typesec unix))

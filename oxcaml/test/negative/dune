@@ -1,0 +1,48 @@
+; Compile-fail guards (the OCaml side of the Rust trybuild tests): each
+; file must be rejected by the type checker (ocamlc exits 2).
+(rule
+ (alias runtest)
+ (deps (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi))
+ (action
+  (with-accepted-exit-codes 2
+   (with-outputs-to %{null}
+    (run %{ocamlc} -i -I %{project_root}/lib/.typesec.objs/byte -open Typesec %{dep:forge_capability.ml})))))
+
+(rule
+ (alias runtest)
+ (deps (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi))
+ (action
+  (with-accepted-exit-codes 2
+   (with-outputs-to %{null}
+    (run %{ocamlc} -i -I %{project_root}/lib/.typesec.objs/byte -open Typesec %{dep:invent_permission.ml})))))
+
+(rule
+ (alias runtest)
+ (deps (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi))
+ (action
+  (with-accepted-exit-codes 2
+   (with-outputs-to %{null}
+    (run %{ocamlc} -i -I %{project_root}/lib/.typesec.objs/byte -open Typesec %{dep:invent_implication.ml})))))
+
+(rule
+ (alias runtest)
+ (deps (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi))
+ (action
+  (with-accepted-exit-codes 2
+   (with-outputs-to %{null}
+    (run %{ocamlc} -i -I %{project_root}/lib/.typesec.objs/byte -open Typesec %{dep:secret_needs_read_secret.ml})))))
+
+(rule
+ (alias runtest)
+ (deps (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi))
+ (action
+  (with-accepted-exit-codes 2
+   (with-outputs-to %{null}
+    (run %{ocamlc} -i -I %{project_root}/lib/.typesec.objs/byte -open Typesec %{dep:declassify_secret_directly.ml})))))
+
+(rule
+ (alias runtest)
+ (deps (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi))
+ (action
+  (with-stdout-to %{null}
+   (run %{ocamlc} -i -I %{project_root}/lib/.typesec.objs/byte -open Typesec %{dep:control_allowed.ml}))))

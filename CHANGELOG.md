@@ -17,6 +17,25 @@ by release version, then by the date the logical change landed.
   `lean` CI job that checks the proofs and that the goldens are current.
 - Document the theorem map, trust boundary, and proof-surfaced findings in
   `docs/formal-verification.md`.
+- Port the TypeSec authorization core to OxCaml (`oxcaml/`, built on the
+  `5.4.0+ox` switch). The port covers:
+  - sealed permissions, the implication lattice, unforgeable capabilities and
+    labeled values as abstract types;
+  - the combinators;
+  - the RBAC, ODRL and graph-policy engines;
+  - the deny-by-default tool guard with its five dialect codecs and an
+    `args_schema` subset;
+  - the Marciana memory vault and router;
+  - serde-compatible JSON/YAML decoding;
+  - `typesec check`/`validate`;
+  - a C ABI (`typesec_native.so`).
+
+  `dune test` replays the Lean goldens and runs compile-fail guards.
+  `test/differential.py` (22,079 cases against the PyO3 extension) and
+  `test/cli_differential.py` (2,064 cases against the Rust CLI) report no
+  behavior differences. The OxCaml YAML subset refuses anchors, tags and
+  block scalars (fail closed). The scope and what is not ported are listed in
+  `oxcaml/README.md`.
 - **Security (breaking): `Secret` is now strictly stronger than
   `Sensitive`.**
   - New permission `CanReadSecret` (`read_secret`). It implies
