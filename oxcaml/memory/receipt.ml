@@ -2,14 +2,14 @@
    tombstone becomes a short-lived signed receipt binding what was
    forgotten, from which space, by whom and when.
 
-   The Rust feature signs with typesec-integrations' ed25519
-   [ReceiptIssuer], which has no OxCaml port yet. This module fixes the
-   interface: [decision] is the [DecisionReceipt] the Rust code builds
+   [decision] is the [DecisionReceipt] the Rust code builds
    (`action = "forget"`, the space as resource, the tombstone time as
    decision time, tool `memory.forget`, the forgotten ids comma-joined as
-   the call id), and [issuer] is the signing seam.
-   TODO(receipts): when the typesec-integrations receipt port lands, supply
-   [issuer] from its [ReceiptIssuer.issue]; nothing here needs to change. *)
+   the call id), and [issuer] is the signing seam. The real ed25519 issuer
+   is [Typesec_memory_receipts.issuer] (oxcaml/receipt/memory), the port of
+   the Rust `receipts` feature: a separate library, so typesec_memory does
+   not depend on typesec_receipt, as the Rust feature gate keeps
+   typesec-memory free of typesec-integrations by default. *)
 
 type decision = {
   subject : string;

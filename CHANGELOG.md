@@ -121,6 +121,25 @@ by release version, then by the date the logical change landed.
   (all JWT algorithms, validation corners, tampering, malformed JWKS, and
   the providers' recorded HTTP requests) with 0 differences. 1,011 of them
   are replayed in `dune test`.
+- Port DID/TypeDID messaging and signed receipts to OxCaml:
+  - `oxcaml/did/`: identifiers, documents, the Ed25519 and demo keystores,
+    envelopes, auth, replay protection, the gateway with receive-side
+    profile checks, TypeDID negotiation, and Ollama over DID;
+  - `oxcaml/receipt/`: decision, semantic and cognition receipts, with a
+    serde-shaped decoder/encoder;
+  - Marciana's `receipts` feature, as the bridge library
+    `typesec_memory_receipts`.
+
+  Tests: every Rust test and both trybuild guards are ported. A Rust oracle
+  checked:
+  - about 30,000 cross-implementation requests, with 0 differences;
+  - envelopes and receipts open and verify on both sides;
+  - the same rejections and error texts on the mutated inputs;
+  - byte-identical re-sealed envelopes, receipt tokens and DID documents.
+
+  The security fixes from the review hold: kid/nonce in the signing input,
+  AEAD-bound headers, signature-normalised replay keys, the lifetime cap,
+  future-date rejection and the payload limit.
 - **Security (breaking): `Secret` is now strictly stronger than
   `Sensitive`.**
   - New permission `CanReadSecret` (`read_secret`). It implies

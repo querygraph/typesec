@@ -1,0 +1,6 @@
+; Signed decision receipts (typesec-integrations `receipt.rs` + `receipt/`):
+; ed25519-signed, offline-verifiable proof that a policy decision allowed one
+; action. Ported to OxCaml; build on the 5.4.0+ox switch.
+(library
+ (name typesec_receipt)
+ (libraries typesec typesec_crypto typesec_serde unix))

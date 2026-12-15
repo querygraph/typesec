@@ -1,0 +1,7 @@
+; The Rust DID tests (did/tests/*, plus the unit tests of crypto.rs and
+; replay.rs), against the public typesec_did API.
+(test
+ (name main)
+ (libraries typesec typesec_crypto typesec_serde typesec_http typesec_did)
+ (deps
+  (glob_files fixtures/*)))

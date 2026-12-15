@@ -691,7 +691,9 @@ module Receipt : sig
   }
 
   type issuer = { issue : decision -> string }
-  (** The signing seam; the typesec-integrations receipt port supplies it. *)
+  (** The signing seam. [Typesec_memory_receipts.issuer] (library
+      [typesec_memory_receipts], the Rust [receipts] feature) supplies the
+      real ed25519 issuer from [Typesec_receipt]. *)
 
   val decision_of_tombstone : Recall.tombstone -> subject:string -> Space.t -> ttl_seconds:int -> decision
   val issue_receipt : Recall.tombstone -> issuer -> subject:string -> Space.t -> ttl_seconds:int -> string

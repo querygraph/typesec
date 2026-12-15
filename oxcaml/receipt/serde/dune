@@ -1,0 +1,5 @@
+; serde_json-shaped typed JSON decoding, shared by typesec_receipt and
+; typesec_did so their wire errors read like the Rust ones.
+(library
+ (name typesec_serde)
+ (libraries typesec))

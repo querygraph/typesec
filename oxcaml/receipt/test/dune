@@ -1,0 +1,7 @@
+; The Rust receipt tests (receipt/tests.rs, receipt/cognition_tests/*) and
+; the semantic-receipt tests, against the public typesec_receipt API.
+(test
+ (name main)
+ (libraries typesec typesec_crypto typesec_serde typesec_receipt)
+ (deps
+  (glob_files fixtures/*)))

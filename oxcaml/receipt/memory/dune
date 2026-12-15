@@ -1,0 +1,7 @@
+; The typesec-memory `receipts` feature: Marciana deletion receipts signed
+; with typesec_receipt. A separate library so neither typesec_memory nor
+; typesec_receipt depends on the other (as the Rust feature gate keeps
+; typesec-memory free of typesec-integrations by default).
+(library
+ (name typesec_memory_receipts)
+ (libraries typesec_memory typesec_receipt))

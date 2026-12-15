@@ -1,0 +1,7 @@
+; DID / TypeDID messaging (typesec-integrations `src/did/`): DID documents,
+; Ed25519/X25519/ChaCha20-Poly1305 envelopes, replay protection, verifying
+; gateways, TypeDID profiles and the Ollama-over-DID client. Ported to
+; OxCaml; build on the 5.4.0+ox switch.
+(library
+ (name typesec_did)
+ (libraries typesec typesec_crypto typesec_serde typesec_http unix threads.posix))

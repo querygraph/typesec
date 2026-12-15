@@ -1,0 +1,6 @@
+; Line-oriented driver for the cross-implementation (Rust <-> OxCaml)
+; differential check of DID envelopes and receipts; the Rust oracle speaks
+; the same protocol. Not run by `dune test` (it needs the Rust oracle).
+(executable
+ (name interop)
+ (libraries typesec typesec_crypto typesec_serde typesec_did typesec_receipt))

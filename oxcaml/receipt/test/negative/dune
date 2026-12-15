@@ -1,0 +1,25 @@
+; Compile-fail guards ported from crates/typesec-integrations/tests/ui: each
+; case must be rejected by the type checker with the expected error text
+; (see coretest/negative/expect_type_error.sh); control_receipt.ml must
+; type-check.
+
+(rule
+ (alias runtest)
+ (deps (glob_files %{project_root}/receipt/.typesec_receipt.objs/byte/*.cmi))
+ (action
+  (run sh %{dep:../../../coretest/negative/expect_type_error.sh} "Unbound record field schema_version" %{ocamlc}
+   %{dep:cannot_construct_cognition_receipt.ml} -I %{project_root}/receipt/.typesec_receipt.objs/byte -open Typesec_receipt)))
+
+(rule
+ (alias runtest)
+ (deps (glob_files %{project_root}/receipt/.typesec_receipt.objs/byte/*.cmi))
+ (action
+  (run sh %{dep:../../../coretest/negative/expect_type_error.sh} "Unbound record field issued_at" %{ocamlc}
+   %{dep:cannot_mutate_cognition_receipt.ml} -I %{project_root}/receipt/.typesec_receipt.objs/byte -open Typesec_receipt)))
+
+(rule
+ (alias runtest)
+ (deps (glob_files %{project_root}/receipt/.typesec_receipt.objs/byte/*.cmi))
+ (action
+  (with-stdout-to %{null}
+   (run %{ocamlc} -i -I %{project_root}/receipt/.typesec_receipt.objs/byte -open Typesec_receipt %{dep:control_receipt.ml}))))

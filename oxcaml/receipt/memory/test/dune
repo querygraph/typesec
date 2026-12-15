@@ -1,0 +1,3 @@
+(test
+ (name main)
+ (libraries typesec_memory typesec_receipt typesec_memory_receipts))
