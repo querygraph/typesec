@@ -1,0 +1,4 @@
+File "fail/derive_unknown_permission.ml", line 1, characters 70-80:
+1 | type reader = Reader [@@deriving typesec_role] [@@role permissions = "read, raed", resources = "docs/*"]
+                                                                          ^^^^^^^^^^
+Error: unknown permission 'raed' (expected one of: read, write, delete, execute, delegate, read_internal, read_sensitive, write_sensitive, declassify, ai:infer, ai:train, ai:exfiltrate)

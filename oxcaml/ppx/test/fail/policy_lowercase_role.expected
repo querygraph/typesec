@@ -1,0 +1,4 @@
+File "fail/policy_lowercase_role.ml", line 1, characters 26-32:
+1 | [%%typesec_policy {| role reader { can [read] on ["docs/*"]; } |}]
+                              ^^^^^^
+Error: role `reader` must be an OCaml module name (an ASCII capitalised identifier)

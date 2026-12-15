@@ -1,0 +1,4 @@
+File "fail/policy_missing_comma.ml", line 1, characters 45-50:
+1 | [%%typesec_policy {| role Reader { can [read write] on ["docs/*"]; } |}]
+                                                 ^^^^^
+Error: expected `,`

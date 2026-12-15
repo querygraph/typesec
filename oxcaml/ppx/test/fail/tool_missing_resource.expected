@@ -1,0 +1,4 @@
+File "fail/tool_missing_resource.ml", line 1, characters 17-28:
+1 | let%typesec_tool read_report _args = "the report" [@@tool action = "read"]
+                     ^^^^^^^^^^^
+Error: typesec_tool requires `resource = "..."`

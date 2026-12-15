@@ -1,0 +1,32 @@
+; Expansion tests: the ported typesec-macro tests (role_derive.rs,
+; policy_inheritance.rs, src/tests.rs) and typesec-agent's tool_macro.rs.
+(test
+ (name ppx_expand)
+ (modules ppx_expand)
+ (libraries typesec typesec_role)
+ (preprocess (pps typesec_ppx)))
+
+(test
+ (name ppx_unit)
+ (modules ppx_unit)
+ (libraries typesec_ppx))
+
+; The standalone ppx driver, for the compile-fail cases in fail/.
+(executable
+ (name pp)
+ (modules pp)
+ (libraries typesec_ppx ppxlib))
+
+; pascal_to_snake over stdin, for macro_differential.py.
+(executable
+ (name names)
+ (modules names)
+ (libraries typesec_ppx))
+
+; Compile-fail guards (the OCaml side of trybuild): each fail/*.ml must be
+; rejected by the ppx with exactly the error in fail/*.expected; the control
+; file must expand.
+(rule
+ (alias runtest)
+ (deps run_fail.sh pp.exe (glob_files fail/*.ml) (glob_files fail/*.expected))
+ (action (run sh %{dep:run_fail.sh} ./pp.exe fail)))

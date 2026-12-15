@@ -1,0 +1,4 @@
+File "fail/policy_unclosed.ml", line 1, characters 33-34:
+1 | [%%typesec_policy {| role Reader { can [read] on ["docs/*"]; |}]
+                                     ^
+Error: this file contains an unclosed delimiter

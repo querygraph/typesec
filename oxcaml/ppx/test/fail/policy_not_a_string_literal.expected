@@ -1,0 +1,4 @@
+File "fail/policy_not_a_string_literal.ml", line 1, characters 50-54:
+1 | [%%typesec_policy {| role Reader { can [read] on [docs]; } |}]
+                                                      ^^^^
+Error: expected string literal

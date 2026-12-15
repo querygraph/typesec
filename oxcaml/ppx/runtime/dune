@@ -1,0 +1,5 @@
+; Runtime support for the code typesec_ppx generates (the `Role` trait of
+; typesec_core::role); linked automatically via ppx_runtime_libraries.
+(library
+ (name typesec_role)
+ (libraries typesec))

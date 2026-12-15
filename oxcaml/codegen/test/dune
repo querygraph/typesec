@@ -1,0 +1,11 @@
+(executable
+ (name gen_cli)
+ (modules gen_cli)
+ (libraries typesec typesec_codegen unix))
+
+(test
+ (name codegen_unit)
+ (modules codegen_unit)
+ (libraries typesec typesec_codegen unix)
+ (deps
+  (glob_files golden/*)))

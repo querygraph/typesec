@@ -1,0 +1,10 @@
+; ppx counterparts of the typesec-macro proc macros:
+;   type t = Name [@@deriving typesec_role] [@@role permissions = "...", resources = "..."]
+;   [%%typesec_policy {| role Name [extends Parent] { can [perms] on ["globs"]; } ... |}]
+;   let%typesec_tool f args = ... [@@tool action = "...", resource = "...", ...]
+(library
+ (name typesec_ppx)
+ (kind ppx_rewriter)
+ (libraries ppxlib)
+ (ppx_runtime_libraries typesec typesec_role)
+ (preprocess (pps ppxlib.metaquot)))

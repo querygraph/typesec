@@ -1,0 +1,4 @@
+File "fail/derive_unknown_key.ml", line 1, characters 77-82:
+1 | type reader = Reader [@@deriving typesec_role] [@@role permissions = "read", scope = "docs/*"]
+                                                                                 ^^^^^
+Error: unknown role attribute key (expected 'permissions' or 'resources')

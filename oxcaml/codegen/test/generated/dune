@@ -1,0 +1,53 @@
+(rule
+ (targets rbac_example_roles.ml)
+ (deps ../golden/rbac-example.yaml)
+ (action
+  (with-stdout-to %{null}
+   (run %{exe:../gen_cli.exe} generate --policy ../golden/rbac-example.yaml --out rbac_example_roles.ml --ocaml))))
+
+(rule
+ (targets odd_names_roles.ml)
+ (deps ../golden/odd-names.yaml)
+ (action
+  (with-stdout-to %{null}
+   (run %{exe:../gen_cli.exe} generate --policy ../golden/odd-names.yaml --out odd_names_roles.ml --ocaml))))
+
+(rule
+ (targets empty_roles.ml)
+ (deps ../golden/empty.yaml)
+ (action
+  (with-stdout-to %{null}
+   (run %{exe:../gen_cli.exe} generate --policy ../golden/empty.yaml --out empty_roles.ml --ocaml))))
+
+; The generated OCaml must compile (and is exercised by ocaml_target.ml).
+(library
+ (name generated_roles)
+ (wrapped false)
+ (modules rbac_example_roles odd_names_roles empty_roles)
+ (libraries typesec))
+
+(test
+ (name ocaml_target)
+ (modules ocaml_target)
+ (libraries typesec typesec_role generated_roles))
+
+; A role's Grants holds only the permissions it grants: naming another one
+; is a type error (ocamlc exits 2); the control file type-checks.
+(rule
+ (alias runtest)
+ (deps
+  (glob_files .generated_roles.objs/byte/*.cmi)
+  (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi))
+ (action
+  (with-accepted-exit-codes 2
+   (with-outputs-to %{null}
+    (run %{ocamlc} -i -I .generated_roles.objs/byte -I %{project_root}/lib/.typesec.objs/byte %{dep:no_grant.ml})))))
+
+(rule
+ (alias runtest)
+ (deps
+  (glob_files .generated_roles.objs/byte/*.cmi)
+  (glob_files %{project_root}/lib/.typesec.objs/byte/*.cmi))
+ (action
+  (with-outputs-to %{null}
+   (run %{ocamlc} -i -I .generated_roles.objs/byte -I %{project_root}/lib/.typesec.objs/byte %{dep:grant_ok.ml}))))

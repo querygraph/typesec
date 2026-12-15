@@ -1,0 +1,7 @@
+rbac-example.yaml       copy of policies/rbac-example.yaml (dune cannot reach
+                        outside the oxcaml project)
+rbac-example.rs         Rust `typesec generate --policy rbac-example.yaml` output
+company_graph_ddl.txt   Rust company_graph_schema() JSON, the Cypher DDL script,
+                        and apply_company_graph_cypher_constraints() JSON
+                        (scratch oracle, `ddl` mode; see differential.py)
+odd-names.yaml          names/strings that stress OCaml literal and comment output

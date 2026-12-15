@@ -1,0 +1,4 @@
+File "fail/policy_unknown_parent.ml", line 2, characters 22-28:
+2 |   role Writer extends Reader {
+                          ^^^^^^
+Error: role `Writer` extends unknown role `Reader`

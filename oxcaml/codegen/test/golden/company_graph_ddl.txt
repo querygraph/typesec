@@ -1,0 +1,233 @@
+{
+  "nodes": [
+    {
+      "label": "Agent",
+      "fields": [
+        {
+          "name": "id",
+          "ty": "String",
+          "required": true
+        }
+      ]
+    },
+    {
+      "label": "Role",
+      "fields": [
+        {
+          "name": "id",
+          "ty": "String",
+          "required": true
+        }
+      ]
+    },
+    {
+      "label": "Employee",
+      "fields": [
+        {
+          "name": "id",
+          "ty": "String",
+          "required": true
+        },
+        {
+          "name": "name",
+          "ty": "String",
+          "required": true
+        },
+        {
+          "name": "title",
+          "ty": "String",
+          "required": true
+        },
+        {
+          "name": "department",
+          "ty": "String",
+          "required": true
+        },
+        {
+          "name": "level",
+          "ty": "String",
+          "required": true
+        },
+        {
+          "name": "compensation_band",
+          "ty": "String",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "label": "HAS_ROLE",
+      "from": [
+        "Agent"
+      ],
+      "to": [
+        "Role"
+      ],
+      "fields": [],
+      "directed": true,
+      "uniqueness": "FromLabelTo"
+    },
+    {
+      "label": "REPORTS_TO",
+      "from": [
+        "Employee"
+      ],
+      "to": [
+        "Employee"
+      ],
+      "fields": [
+        {
+          "name": "visibility",
+          "ty": "String",
+          "required": false
+        },
+        {
+          "name": "source",
+          "ty": "String",
+          "required": false
+        }
+      ],
+      "directed": true,
+      "uniqueness": "FromLabelTo"
+    }
+  ],
+  "constraints": []
+}
+
+CREATE CONSTRAINT agent_id IF NOT EXISTS FOR (n:Agent) REQUIRE n.id IS UNIQUE;
+CREATE CONSTRAINT role_id IF NOT EXISTS FOR (n:Role) REQUIRE n.id IS UNIQUE;
+CREATE CONSTRAINT employee_id IF NOT EXISTS FOR (n:Employee) REQUIRE n.id IS UNIQUE;
+CREATE CONSTRAINT employee_name_required IF NOT EXISTS FOR (n:Employee) REQUIRE n.name IS NOT NULL;
+
+{
+  "schema": {
+    "nodes": [
+      {
+        "label": "Agent",
+        "fields": [
+          {
+            "name": "id",
+            "ty": "String",
+            "required": true
+          }
+        ]
+      },
+      {
+        "label": "Role",
+        "fields": [
+          {
+            "name": "id",
+            "ty": "String",
+            "required": true
+          }
+        ]
+      },
+      {
+        "label": "Employee",
+        "fields": [
+          {
+            "name": "id",
+            "ty": "String",
+            "required": true
+          },
+          {
+            "name": "name",
+            "ty": "String",
+            "required": true
+          },
+          {
+            "name": "title",
+            "ty": "String",
+            "required": true
+          },
+          {
+            "name": "department",
+            "ty": "String",
+            "required": true
+          },
+          {
+            "name": "level",
+            "ty": "String",
+            "required": true
+          },
+          {
+            "name": "compensation_band",
+            "ty": "String",
+            "required": true
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "label": "HAS_ROLE",
+        "from": [
+          "Agent"
+        ],
+        "to": [
+          "Role"
+        ],
+        "fields": [],
+        "directed": true,
+        "uniqueness": "FromLabelTo"
+      },
+      {
+        "label": "REPORTS_TO",
+        "from": [
+          "Employee"
+        ],
+        "to": [
+          "Employee"
+        ],
+        "fields": [
+          {
+            "name": "visibility",
+            "ty": "String",
+            "required": false
+          },
+          {
+            "name": "source",
+            "ty": "String",
+            "required": false
+          }
+        ],
+        "directed": true,
+        "uniqueness": "FromLabelTo"
+      }
+    ],
+    "constraints": [
+      {
+        "NodePropertyUnique": {
+          "label": "Agent",
+          "key": "id"
+        }
+      },
+      {
+        "NodePropertyUnique": {
+          "label": "Employee",
+          "key": "id"
+        }
+      },
+      {
+        "NodePropertyRequired": {
+          "label": "Employee",
+          "key": "name"
+        }
+      },
+      {
+        "NodePropertyUnique": {
+          "label": "Role",
+          "key": "id"
+        }
+      }
+    ]
+  },
+  "report": {
+    "created": 4,
+    "skipped": 0,
+    "dropped": 0,
+    "missing": 0
+  }
+}

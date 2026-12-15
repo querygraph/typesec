@@ -1,0 +1,4 @@
+File "fail/policy_unexpected_token.ml", line 1, characters 61-64:
+1 | [%%typesec_policy {| role Reader { can [read] on ["docs/*"]; can [write] on ["x"]; } |}]
+                                                                 ^^^
+Error: unexpected token, expected `}`

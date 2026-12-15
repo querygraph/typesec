@@ -1,0 +1,4 @@
+File "fail/derive_missing_attr.ml", line 1, characters 0-46:
+1 | type reader = Reader [@@deriving typesec_role]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error: TypesecRole requires a [@@role permissions = "...", resources = "..."] attribute

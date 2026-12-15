@@ -1,0 +1,14 @@
+# Role names that survive PascalCase as OCaml module names, with permission
+# and resource strings that would break naive OCaml string / comment output.
+roles:
+  - name: data_analyst
+    permissions: [read, read_sensitive, "ai:infer", custom_perm]
+    resources: ["reports/*)", "q\"uote", "back\\slash", "{|quoted|}", "new\nline", "café/*"]
+  - name: deploy-bot
+    inherits: [data_analyst]
+    permissions: [execute, "ai:exfiltrate"]
+    resources: ["(* not a comment *)"]
+  - name: "Root"
+    inherits: [deploy-bot]
+    permissions: [read_secret, declassify, write_sensitive, delete, delegate, write, read_internal, "ai:train"]
+assignments: []

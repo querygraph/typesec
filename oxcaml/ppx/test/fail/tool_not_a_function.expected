@@ -1,0 +1,4 @@
+File "fail/tool_not_a_function.ml", line 1, characters 0-79:
+1 | let%typesec_tool report = "the report" [@@tool action = "read", resource = "r"]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error: typesec_tool expects one function binding: let%typesec_tool name args = ...

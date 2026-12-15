@@ -1,0 +1,4 @@
+File "fail/policy_expected_role.ml", line 1, characters 21-24:
+1 | [%%typesec_policy {| rol Reader { can [read] on ["docs/*"]; } |}]
+                         ^^^
+Error: expected `role`

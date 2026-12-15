@@ -1,0 +1,4 @@
+File "fail/policy_expected_on.ml", line 1, characters 46-48:
+1 | [%%typesec_policy {| role Reader { can [read] at ["docs/*"]; } |}]
+                                                  ^^
+Error: expected `on`

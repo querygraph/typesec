@@ -1,0 +1,4 @@
+File "fail/derive_non_string.ml", line 1, characters 55-73:
+1 | type reader = Reader [@@deriving typesec_role] [@@role permissions = read]
+                                                           ^^^^^^^^^^^^^^^^^^
+Error: expected string literal

@@ -1,0 +1,1 @@
+[%%typesec_policy role]

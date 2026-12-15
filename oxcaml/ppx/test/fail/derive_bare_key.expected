@@ -1,0 +1,4 @@
+File "fail/derive_bare_key.ml", line 1, characters 55-66:
+1 | type reader = Reader [@@deriving typesec_role] [@@role permissions]
+                                                           ^^^^^^^^^^^
+Error: expected `=`

@@ -1,0 +1,4 @@
+File "fail/policy_unknown_permission.ml", line 1, characters 46-50:
+1 | [%%typesec_policy {| role Reader { can [read, raed] on ["docs/*"]; } |}]
+                                                  ^^^^
+Error: unknown permission 'raed' (expected one of: read, write, delete, execute, delegate, read_internal, read_sensitive, write_sensitive, declassify, ai:infer, ai:train, ai:exfiltrate)

@@ -1,0 +1,4 @@
+File "fail/policy_expected_can.ml", line 1, characters 35-38:
+1 | [%%typesec_policy {| role Reader { may [read] on ["docs/*"]; } |}]
+                                       ^^^
+Error: expected `can`

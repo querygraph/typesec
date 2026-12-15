@@ -1,0 +1,5 @@
+; RBAC policy -> Rust / OCaml source (`typesec generate`), and the company
+; graph schema + Cypher DDL helpers of typesec-rbac's graph_policy module.
+(library
+ (name typesec_codegen)
+ (libraries typesec unix))

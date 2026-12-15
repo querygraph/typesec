@@ -1,0 +1,4 @@
+File "fail/policy_not_a_string.ml", line 1, characters 0-23:
+1 | [%%typesec_policy role]
+    ^^^^^^^^^^^^^^^^^^^^^^^
+Error: typesec_policy expects a string: [%%typesec_policy {| role Name { can [read] on ["docs/*"]; } |}]

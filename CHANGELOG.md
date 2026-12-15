@@ -58,6 +58,17 @@ by release version, then by the date the logical change landed.
   tests). A Rust/OCaml probe agrees on all 51 observable strings. A fix
   that came out of the port: `reveal`/`declassify` now refuse expired
   capabilities first, as Rust does.
+- Port `typesec-macro` and the RBAC code generator to OxCaml.
+  - `oxcaml/ppx/` provides `[@@deriving typesec_role]`, `[%%typesec_policy]`
+    (the Rust DSL grammar, with syn's error messages) and
+    `let%typesec_tool`. It has 21 compile-fail cases.
+  - `oxcaml/codegen/` has two generators:
+    - a Rust generator byte-identical to `typesec generate` (0 differences
+      over about 2,250 differential cases);
+    - an OCaml target whose generated modules type-check against
+      `Typesec.Perm`.
+
+    It also ports the company-graph Cypher DDL helpers.
 - **Security (breaking): `Secret` is now strictly stronger than
   `Sensitive`.**
   - New permission `CanReadSecret` (`read_secret`). It implies

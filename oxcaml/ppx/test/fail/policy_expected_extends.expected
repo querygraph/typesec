@@ -1,0 +1,4 @@
+File "fail/policy_expected_extends.ml", line 1, characters 33-41:
+1 | [%%typesec_policy {| role Writer inherits Reader { can [write] on ["docs/*"]; } |}]
+                                     ^^^^^^^^
+Error: expected `extends` or `{`
