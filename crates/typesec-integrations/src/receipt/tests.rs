@@ -161,3 +161,29 @@ fn malformed_tokens_error_cleanly() {
         ));
     }
 }
+
+/// Regression: digests were accepted in either case, giving one hash two
+/// spellings.
+#[test]
+fn semantic_receipt_requires_lowercase_digests() {
+    let now = Utc::now();
+    let build = |artifact: String| {
+        SemanticDecisionReceipt::new(
+            "agent",
+            SemanticDecisionAction::AccessField,
+            "semantic://m/f",
+            "m",
+            1,
+            artifact,
+            format!("sha256:{}", "2".repeat(64)),
+            None,
+            now,
+            TimeDelta::minutes(1),
+        )
+    };
+    assert!(build(format!("sha256:{}", "ab".repeat(32))).is_ok());
+    assert!(matches!(
+        build(format!("sha256:{}", "AB".repeat(32))),
+        Err(ReceiptError::InvalidClaims(_))
+    ));
+}

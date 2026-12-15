@@ -105,12 +105,18 @@ impl SemanticDecisionReceipt {
             ),
         ] {
             if let Some(value) = value {
+                // Lowercase only: one digest must have one spelling, or
+                // string comparisons of hashes (allow-lists, dedup) can be
+                // sidestepped by re-casing.
                 let valid = value.strip_prefix("sha256:").is_some_and(|digest| {
-                    digest.len() == 64 && digest.bytes().all(|byte| byte.is_ascii_hexdigit())
+                    digest.len() == 64
+                        && digest
+                            .bytes()
+                            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
                 });
                 if !valid {
                     return Err(ReceiptError::InvalidClaims(format!(
-                        "{name} must be sha256"
+                        "{name} must be sha256 with lowercase hex"
                     )));
                 }
             }
