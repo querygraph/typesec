@@ -302,10 +302,10 @@ let parse_number r =
   | _ -> ());
   let text = String.sub r.src start (r.pos - start) in
   let as_float () =
-    let f = float_of_string text in
-    if Float.is_integer f || Float.abs f < infinity then
-      (if Float.abs f = infinity then error r "number out of range" else Number (Float f))
-    else error r "number out of range"
+    match Serde_float.parse text with
+    | Ok f -> Number (Float f)
+    | Error None -> error r "number out of range"
+    | Error (Some consumed) -> r.pos <- start + consumed; error r "number out of range"
   in
   if !is_float then as_float ()
   else begin

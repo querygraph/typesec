@@ -102,6 +102,11 @@ by release version, then by the date the logical change landed.
     binary with 0 differences, including scripted MCP sessions and proxy
     sessions with SSE scrubbing; 44 Rust CLI unit tests are ported.
   - The fail-closed transport behaviour matches Rust.
+- Fix: OxCaml JSON numbers now parse with serde_json's default algorithm
+  (u64 significand, then one power-of-ten scaling) instead of correctly
+  rounded `strtod`. Long integers and long mantissas could re-serialize
+  differently from Rust before, e.g. `123456789012345678901234`. Checked
+  against serde_json 1.0.157 on 20,012 numbers.
 - **Security (breaking): `Secret` is now strictly stronger than
   `Sensitive`.**
   - New permission `CanReadSecret` (`read_secret`). It implies

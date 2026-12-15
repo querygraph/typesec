@@ -88,7 +88,14 @@ let json () =
   eq "json sorted keys, last duplicate wins" str (r {|{"b":1,"a":2,"b":3}|}) {|{"a":2,"b":3}|};
   eq "json escapes" str (r {|"\u0001\né"|}) "\"\\u0001\\né\"";
   eq "json lone surrogate" str (r {|"\ud800"|}) "error: unexpected end of hex escape at line 1 column 8";
-  eq "json trailing comma" str (r "[1,]") "error: trailing comma at line 1 column 4"
+  eq "json trailing comma" str (r "[1,]") "error: trailing comma at line 1 column 4";
+  (* serde_json's default float parser is not correctly rounded; these are
+     its outputs (serde_json 1.0.157), which the port must reproduce *)
+  eq "json serde long integer" str (r "123456789012345678901234") "1.2345678901234567e+23";
+  eq "json serde big exponent" str (r "9578621805965653e+160") "9.578621805965652e+175";
+  eq "json serde u64 overflow in fraction" str (r "1844674407370955161.9") "1.8446744073709553e+18";
+  eq "json serde zero with huge exponent" str (r "0e9999999999") "0.0";
+  eq "json serde exponent overflow" str (r "1e2147483648") "error: number out of range at line 1 column 12"
 
 let rfc3339 () =
   eq "rfc3339 epoch" (fun o -> Option.fold ~none:"none" ~some:string_of_float o) (Rfc3339.parse "1970-01-01T00:00:00Z") (Some 0.0);
