@@ -57,13 +57,14 @@ pub(super) fn is_canonical_hex(value: &str) -> bool {
 }
 
 pub(super) fn hex_decode(value: &str) -> Result<Vec<u8>, DidError> {
-    if !value.len().is_multiple_of(2) {
+    let (pairs, remainder) = value.as_bytes().as_chunks::<2>();
+    if !remainder.is_empty() {
         return Err(DidError::InvalidHex);
     }
-    let mut out = Vec::with_capacity(value.len() / 2);
-    for chunk in value.as_bytes().chunks_exact(2) {
-        let high = HEX_VALUES[chunk[0] as usize];
-        let low = HEX_VALUES[chunk[1] as usize];
+    let mut out = Vec::with_capacity(pairs.len());
+    for &[hi, lo] in pairs {
+        let high = HEX_VALUES[hi as usize];
+        let low = HEX_VALUES[lo as usize];
         if high | low > 0x0f {
             return Err(DidError::InvalidHex);
         }

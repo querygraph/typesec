@@ -5,6 +5,12 @@ by release version, then by the date the logical change landed.
 
 ## Unreleased
 
+### 2026-12-16
+
+- Upgrade the workspace, OxCaml comparison probe and slean build to Rust
+  1.100.1. Refresh the compile-fail diagnostics and regenerate the OxCaml
+  escaping and uppercase tables to match Rust's Unicode 18 behavior.
+
 ### 2026-12-15
 
 - Check Rust permission implications, read authorities, label joins and

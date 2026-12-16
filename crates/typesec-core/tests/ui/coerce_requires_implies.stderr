@@ -17,8 +17,9 @@ error[E0277]: the trait bound `CanRead: Implies<_>` is not satisfied
 note: required by a bound in `lattice::<impl typesec_core::Capability<P, R>>::coerce`
  --> src/lattice.rs
   |
+  | impl<P: Permission, R: Resource> Capability<P, R> {
+...
   |     pub fn coerce<Q: Permission>(self) -> Capability<Q, R>
-  |            ------ required by a bound in this associated function
   |     where
   |         P: Implies<Q>,
   |            ^^^^^^^^^^ required by this bound in `lattice::<impl Capability<P, R>>::coerce`

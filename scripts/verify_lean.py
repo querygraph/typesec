@@ -20,7 +20,7 @@ def run(*command, cwd=ROOT, **kwargs):
 
 
 def slean():
-    """Build just the Rust kernel. The TypeSec workspace keeps its own toolchain."""
+    """Build just the Rust kernel using TypeSec's pinned toolchain."""
     if checker := os.environ.get("SLEAN_KCHECK"):
         return checker
     src = ROOT / "target/slean-src"
@@ -31,8 +31,9 @@ def slean():
     if rev.strip() != SLEAN_REV:
         raise SystemExit(f"{src} must be at {SLEAN_REV} ({SLEAN_TAG})")
     run("git", "diff", "--exit-code", "HEAD", cwd=src)
-    run("cargo", "+1.99.0", "build", "--locked", "-p", "slean-kcheck",
-        "--target-dir", "target", cwd=src)
+    # Run from ROOT so rustup selects our pin even though slean tracks stable.
+    run("cargo", "build", "--locked", "-p", "slean-kcheck",
+        "--manifest-path", src / "Cargo.toml", "--target-dir", src / "target")
     return src / "target/debug/slean-kcheck"
 
 

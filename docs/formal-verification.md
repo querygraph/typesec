@@ -13,15 +13,14 @@ also have a separate, unrestricted `into_public` operation.
 From the repository root, with Python 3, rustup, Git and elan installed, run
 
 ```sh
-rustup toolchain install 1.99.0 --profile minimal
 python3 scripts/verify_lean.py
 ```
 
 The `lean` CI job runs this on pull requests and pushes to main. The first
 run fetches [slean at the pinned revision](https://github.com/vjeux/slean/tree/39aa860554a307b9e7ff6fbfa47a20276d771ef7/crates/slean-kcheck)
 under `target/slean-src` and builds its standalone Rust kernel with the
-upstream lockfile. Rust 1.99.0 is only for slean. TypeSec keeps its pinned
-Rust 1.96.0 and its standard Lean toolchain. For an existing build, set
+upstream lockfile. TypeSec and slean both use the workspace's
+[Rust 1.100.1 pin](../rust-toolchain.toml). For an existing build, set
 `SLEAN_KCHECK` to the absolute path of `slean-kcheck`.
 
 For the OxCaml implementation, use the [5.4.0+ox switch](../oxcaml/README.md)

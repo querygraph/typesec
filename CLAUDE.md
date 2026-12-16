@@ -57,7 +57,7 @@ Python bindings: `typesec._native` is a ctypes shim over `oxcaml/` →
 `typesec_native.so` (`opam exec --switch 5.4.0+ox -- dune build` in `oxcaml/`,
 or `pip install crates/typesec-python`). See the OxCaml section below.
 The book renders via `docs/book/build.sh` (Pandoc → EPUB/PDF/MOBI; see
-`docs/book/PUBLISH.md`). Toolchain: rustc 1.96, pinned via `rust-toolchain.toml`.
+`docs/book/PUBLISH.md`). The workspace pins rustc 1.100.1 in `rust-toolchain.toml`.
 CI (`.github/workflows/ci.yml`) runs fmt/clippy/test + a bench smoke.
 
 ### Baseline caveats — both resolved 2026-06-25

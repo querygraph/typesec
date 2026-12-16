@@ -101,11 +101,8 @@ jobs:
           lake build
           ! grep -rnE '\bsorry\b|native_decide|^axiom ' TypesecProofs Observed.lean
 
-      # slean-kcheck needs a newer compiler than the TypeSec workspace.
       - name: Prove the Rust permission and label tables and replay with slean
-        run: |
-          rustup toolchain install 1.99.0 --profile minimal
-          python3 scripts/verify_lean.py
+        run: python3 scripts/verify_lean.py
 
       # The Rust test `typesec-core/tests/lean_conformance.rs` replays these
       # files against the real combinators and lattice; they must be exactly
