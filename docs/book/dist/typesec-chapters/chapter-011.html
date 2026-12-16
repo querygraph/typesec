@@ -5,7 +5,7 @@
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Alexy Khrabrov" />
-  <meta name="dcterms.date" content="2026-08-09" />
+  <meta name="dcterms.date" content="2026-12-16" />
   <title>typesec-integrations</title>
   <style>
     div.sitenav { display: flex; flex-direction: row; flex-wrap: wrap; }
@@ -31,7 +31,6 @@
       margin: 0 0.8em 0.2em -1.6em;
       vertical-align: middle;
     }
-    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
     /* CSS for syntax highlighting */
     html { -webkit-text-size-adjust: 100%; }
     pre > code.sourceCode { white-space: pre; position: relative; }
@@ -165,7 +164,7 @@ methods and production cryptography can be added without changing the
 Typesec capability path:</p>
 <pre class="text"><code>DidResolver  -&gt; DidDocument
 DidKeyStore  -&gt; verify/decrypt envelope
-Gateway      -&gt; SecureValue&lt;Secret, String, GenericResource&gt;
+Gateway      -&gt; SecureValue&lt;Sensitive, String, GenericResource&gt;
 PolicyEngine -&gt; Capability&lt;AiCanInfer, _&gt; and Capability&lt;CanReadSensitive, _&gt;
 Ollama       -&gt; receives plaintext only after typed authority exists</code></pre>
 <p>TypeDID extends that DID boundary from prompt-only messages to agent
@@ -174,7 +173,7 @@ envelope profile, <code>TypeDidConversation</code> binds the outer task,
 session, or room id plus protocol, mode, and profile into the envelope
 signature, and <code>TypeDidGateway</code> opens encrypted opaque
 payload bytes as
-<code>SecureValue&lt;Secret, Vec&lt;u8&gt;, GenericResource&gt;</code>.
+<code>SecureValue&lt;Sensitive, Vec&lt;u8&gt;, GenericResource&gt;</code>.
 Transport adapters such as <code>A2aTypeDidAdapter</code>,
 <code>AcpTypeDidAdapter</code>, <code>BandSecureEnvelopeAdapter</code>,
 and <code>HttpTypeDidAdapter</code> keep A2A, ACP, BAND, and HTTPS

@@ -5,7 +5,7 @@
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Alexy Khrabrov" />
-  <meta name="dcterms.date" content="2026-08-09" />
+  <meta name="dcterms.date" content="2026-12-16" />
   <title>Workspace Tour</title>
   <style>
     div.sitenav { display: flex; flex-direction: row; flex-wrap: wrap; }
@@ -31,7 +31,6 @@
       margin: 0 0.8em 0.2em -1.6em;
       vertical-align: middle;
     }
-    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
     /* CSS for syntax highlighting */
     html { -webkit-text-size-adjust: 100%; }
     pre > code.sourceCode { white-space: pre; position: relative; }
@@ -137,7 +136,7 @@ typesec-wasm      JavaScript/TypeScript tool guards and the in-memory WASM vault
 boundary. DIDs are used as verifiable subjects and key-discovery
 handles, while policy still flows through <code>PolicyEngine</code>. A
 DID-wrapped prompt can be verified, decrypted into a
-<code>SecureValue&lt;Secret, String, GenericResource&gt;</code>, and
+<code>SecureValue&lt;Sensitive, String, GenericResource&gt;</code>, and
 sent to Ollama only after Typesec mints both the sensitive-read and
 AI-inference capabilities. The local implementation uses
 <code>Ed25519DidKeyStore</code> for Ed25519 signatures, X25519 key
@@ -189,21 +188,18 @@ crates (<code>ed25519-dalek</code>, <code>x25519-dalek</code>,
 <code>getrandom</code>).</p>
 <p>Grust is published on crates.io (<code>grust-graph</code>,
 <code>grust-cypher</code>, and <code>grust-sail</code> are at
-<code>0.12.1</code>). The workspace pins each dependency with both a
-<code>version</code> and a local <code>path</code>, so a checkout that
-has a sibling <code>../grust</code> builds against that working copy
-(the <code>path</code> wins locally), while the <code>version</code>
-resolves against crates.io when Typesec is published or built without
-the sibling checkout:</p>
+<code>0.24.1</code>). Spinoza pins the registry releases only, so a
+Typesec checkout builds identically with or without a sibling
+<code>../grust</code> working copy, and a Grust checkout in
+mid-development can never leak into a Typesec build:</p>
 <div class="sourceCode" id="cb3"><pre
 class="sourceCode toml"><code class="sourceCode toml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># workspace Cargo.toml</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="dt">grust-graph</span>  <span class="op">=</span> <span class="op">{ </span><span class="dt">version</span><span class="op"> =</span> <span class="st">&quot;0.12.1&quot;</span><span class="op">, </span><span class="dt">path</span><span class="op"> =</span> <span class="st">&quot;../grust/crates/grust&quot;</span><span class="op">, </span><span class="dt">features</span><span class="op"> =</span> <span class="op">[</span><span class="st">&quot;typed-zod-rs&quot;</span><span class="op">] }</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="dt">grust-cypher</span> <span class="op">=</span> <span class="op">{ </span><span class="dt">version</span><span class="op"> =</span> <span class="st">&quot;0.12.1&quot;</span><span class="op">, </span><span class="dt">path</span><span class="op"> =</span> <span class="st">&quot;../grust/crates/grust-cypher&quot;</span><span class="op"> }</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="dt">grust-sail</span>   <span class="op">=</span> <span class="op">{ </span><span class="dt">version</span><span class="op"> =</span> <span class="st">&quot;0.12.1&quot;</span><span class="op">, </span><span class="dt">path</span><span class="op"> =</span> <span class="st">&quot;../grust/crates/grust-sail&quot;</span><span class="op"> }</span></span></code></pre></div>
-<p>To build the Cypher company-graph example purely from crates.io, drop
-the <code>path</code> keys and keep the <code>version</code>; to develop
-Typesec and Grust together, keep the sibling <code>../grust</code>
-checkout.</p>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="dt">grust-graph</span>  <span class="op">=</span> <span class="op">{ </span><span class="dt">version</span><span class="op"> =</span> <span class="st">&quot;0.24.1&quot;</span><span class="op">, </span><span class="dt">features</span><span class="op"> =</span> <span class="op">[</span><span class="st">&quot;typed-zod-rs&quot;</span><span class="op">] }</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="dt">grust-cypher</span> <span class="op">=</span> <span class="op">{ </span><span class="dt">version</span><span class="op"> =</span> <span class="st">&quot;0.24.1&quot;</span><span class="op"> }</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="dt">grust-sail</span>   <span class="op">=</span> <span class="op">{ </span><span class="dt">version</span><span class="op"> =</span> <span class="st">&quot;0.24.1&quot;</span><span class="op"> }</span></span></code></pre></div>
+<p>To develop Typesec and Grust together, add a temporary
+<code>[patch.crates-io]</code> entry pointing at the sibling
+<code>../grust</code> checkout; do not commit it.</p>
 <p>Typesec intentionally does not maintain a second Sail source
 revision. It compiles against the released Grust adapter contract; the
 composing QueryGraph or Marciana release owns the exact Sail executable

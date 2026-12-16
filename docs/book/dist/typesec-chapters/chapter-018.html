@@ -5,7 +5,7 @@
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Alexy Khrabrov" />
-  <meta name="dcterms.date" content="2026-08-09" />
+  <meta name="dcterms.date" content="2026-12-16" />
   <title>What We Improved</title>
   <style>
     div.sitenav { display: flex; flex-direction: row; flex-wrap: wrap; }
@@ -31,7 +31,6 @@
       margin: 0 0.8em 0.2em -1.6em;
       vertical-align: middle;
     }
-    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
   </style>
   <link rel="stylesheet" href="book.css" />
 </head>
@@ -191,8 +190,37 @@ policy-aware tool listing, replayable decision logs,
 typestate carry the same authority contract across Rust, Python, and
 WASM. Torcello also moves the graph substrate to Grust <strong>0.12.0,
 Lobster</strong>.</p>
-<h2 data-number="17.5" id="lido-0.13.0"><span
-class="header-section-number">17.5</span> Lido (0.13.0)</h2>
+<h2 data-number="17.5" id="spinoza-1.0.0"><span
+class="header-section-number">17.5</span> Spinoza (1.0.0)</h2>
+<p>The Rust and OxCaml vaults now share two Verified Modules. Their Lean
+contracts specify label ordering, joins, record eligibility and
+disclosure. Vermod checks the proofs and generates both implementations.
+The host still selects the clearance and supplies the facts about each
+record. For example, a content search suppresses an over-clearance match
+before applying the result limit. A space scan can return a redacted
+stub.</p>
+<p>The Python package loads the OxCaml runtime with ctypes. The OxCaml
+CLI and libraries are packaged together for opam. The Rust workspace
+uses Rust 1.100.1 and the Grust 0.24.1 registry releases.</p>
+<h2 data-number="17.6" id="dorsoduro-0.14.0"><span
+class="header-section-number">17.6</span> Dorsoduro (0.14.0)</h2>
+<p>Dorsoduro is the alignment release. It moves the graph substrate to
+Grust <strong>0.13.0, Prawn</strong> — the first Grust line in which
+every publishable crate ships in lockstep — and it folds in the
+performance work that landed after Lido: accelerated SHA-256 in the DID
+envelope path, pruned replay-claim validation, one-pass cognition
+proposal identity checks, a keyword index for selective memory queries,
+bounded top-k ranking, and Criterion coverage for each hot path.
+Semantic decisions (publication, consumption, field access, metric
+execution, semantic queries, AI-context access) now carry a closed
+vocabulary and signed, immutable-model-bound receipts, which is what
+LakeCat’s Apache Ossie publication path consumes.</p>
+<p>The dependency posture also changes: Typesec no longer declares
+<code>path</code> dependencies on a sibling Grust checkout. Registry
+versions are the only build input, so the release proof is reproducible
+from crates.io alone.</p>
+<h2 data-number="17.7" id="lido-0.13.0"><span
+class="header-section-number">17.7</span> Lido (0.13.0)</h2>
 <p>Lido is the Marciana release. It adds <code>typesec-memory</code> as
 workspace member eleven and treats memory as an ordinary governed
 resource with separate read, write, and delete capabilities. The shipped

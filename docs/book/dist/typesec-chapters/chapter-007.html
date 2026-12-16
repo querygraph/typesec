@@ -5,7 +5,7 @@
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Alexy Khrabrov" />
-  <meta name="dcterms.date" content="2026-08-09" />
+  <meta name="dcterms.date" content="2026-12-16" />
   <title>typesec-core</title>
   <style>
     div.sitenav { display: flex; flex-direction: row; flex-wrap: wrap; }
@@ -31,7 +31,6 @@
       margin: 0 0.8em 0.2em -1.6em;
       vertical-align: middle;
     }
-    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
     /* CSS for syntax highlighting */
     html { -webkit-text-size-adjust: 100%; }
     pre > code.sourceCode { white-space: pre; position: relative; }
@@ -231,16 +230,22 @@ operation. But it gives application code a first-class way to keep
 sensitive data opaque while still doing useful work with it.</p>
 <p>Extraction is limited to explicit release paths.
 <code>SecureValue&lt;Public, T, R&gt;</code> can be unwrapped with
-<code>into_public</code>. <code>SecureValue&lt;Internal, T, R&gt;</code>
-can be revealed with a
-<code>Capability&lt;CanReadInternal, R&gt;</code>, while sensitive and
-secret data still require
-<code>Capability&lt;CanReadSensitive, R&gt;</code>. To lower the label,
+<code>into_public</code>. <code>reveal</code> takes a capability whose
+permission reveals the label (the sealed <code>Reveals&lt;L&gt;</code>
+relation): <code>CanReadInternal</code> or higher for
+<code>Internal</code>, <code>CanReadSensitive</code> or higher for
+<code>Sensitive</code>, and only <code>CanReadSecret</code> for
+<code>Secret</code>. Nothing implies <code>CanReadSecret</code>, so no
+existing grant reaches secrets; policies must name
+<code>read_secret</code>. Revealing a secret with
+<code>CanReadSensitive</code> is a compile error. To lower the label,
 code must hold:</p>
 <div class="sourceCode" id="cb8"><pre
 class="sourceCode rust"><code class="sourceCode rust"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>Capability<span class="op">&lt;</span>CanDeclassify<span class="op">,</span> R<span class="op">&gt;</span></span></code></pre></div>
-<p>That makes declassification visible at the call site and in the
-policy log.</p>
+<p>and, for a <code>Secret</code>, also
+<code>Capability&lt;CanReadSecret, R&gt;</code>
+(<code>declassify_secret</code> takes both). That makes declassification
+visible at the call site and in the policy log.</p>
 <h2 data-number="6.4" id="resources"><span
 class="header-section-number">6.4</span> Resources</h2>
 <p>Resources implement:</p>

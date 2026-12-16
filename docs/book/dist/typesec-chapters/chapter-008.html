@@ -5,7 +5,7 @@
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Alexy Khrabrov" />
-  <meta name="dcterms.date" content="2026-08-09" />
+  <meta name="dcterms.date" content="2026-12-16" />
   <title>OAuth, Arcade, WorkOS, and Typesec</title>
   <style>
     div.sitenav { display: flex; flex-direction: row; flex-wrap: wrap; }
@@ -31,7 +31,6 @@
       margin: 0 0.8em 0.2em -1.6em;
       vertical-align: middle;
     }
-    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
     /* CSS for syntax highlighting */
     html { -webkit-text-size-adjust: 100%; }
     pre > code.sourceCode { white-space: pre; position: relative; }
@@ -223,13 +222,13 @@ reveal:</p>
   -&gt; DidKeyStore verifies the complete length-framed envelope transcript
   -&gt; DidKeyStore decrypts for the local recipient DID
   -&gt; DidMessageGateway returns VerifiedDidPrompt
-  -&gt; prompt is SecureValue&lt;Secret, String, GenericResource&gt;
+  -&gt; prompt is SecureValue&lt;Sensitive, String, GenericResource&gt;
   -&gt; PolicyEngine mints AiCanInfer and CanReadSensitive capabilities
   -&gt; DidOllamaClient sends plaintext to Ollama</code></pre>
 <p>The important detail is the <code>SecureValue</code> boundary. The
 decrypted prompt is not returned as an ordinary string. It becomes:</p>
 <div class="sourceCode" id="cb8"><pre
-class="sourceCode rust"><code class="sourceCode rust"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>SecureValue<span class="op">&lt;</span>Secret<span class="op">,</span> <span class="dt">String</span><span class="op">,</span> GenericResource<span class="op">&gt;</span></span></code></pre></div>
+class="sourceCode rust"><code class="sourceCode rust"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>SecureValue<span class="op">&lt;</span>Sensitive<span class="op">,</span> <span class="dt">String</span><span class="op">,</span> GenericResource<span class="op">&gt;</span></span></code></pre></div>
 <p>That means the client must hold a sensitive-read capability to reveal
 it:</p>
 <div class="sourceCode" id="cb9"><pre
@@ -455,7 +454,7 @@ class="sourceCode rust"><code class="sourceCode rust"><span id="cb28-1"><a href=
 <p>Then local tool code can be shaped around the capability:</p>
 <div class="sourceCode" id="cb29"><pre
 class="sourceCode rust"><code class="sourceCode rust"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> gmail_list(_resource<span class="op">:</span> <span class="op">&amp;</span>GenericResource) <span class="op">-&gt;</span> ToolFuture<span class="op">&lt;</span><span class="ot">&#39;_</span><span class="op">&gt;</span> <span class="op">{</span></span>
-<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>    <span class="dt">Box</span><span class="pp">::</span>pin(<span class="kw">async</span> <span class="op">{</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>    <span class="pp">Box::</span>pin(<span class="kw">async</span> <span class="op">{</span></span>
 <span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Call the actual MCP/Arcade/Gmail implementation here.</span></span>
 <span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>        <span class="cn">Ok</span>(())</span>
 <span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span>)</span>

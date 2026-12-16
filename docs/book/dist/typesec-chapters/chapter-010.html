@@ -5,7 +5,7 @@
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Alexy Khrabrov" />
-  <meta name="dcterms.date" content="2026-08-09" />
+  <meta name="dcterms.date" content="2026-12-16" />
   <title>typesec-memory — Marciana</title>
   <style>
     div.sitenav { display: flex; flex-direction: row; flex-wrap: wrap; }
@@ -31,7 +31,6 @@
       margin: 0 0.8em 0.2em -1.6em;
       vertical-align: middle;
     }
-    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
     /* CSS for syntax highlighting */
     html { -webkit-text-size-adjust: 100%; }
     pre > code.sourceCode { white-space: pre; position: relative; }
@@ -464,7 +463,8 @@ has <code>MemoryGate</code>; and <code>typesec-wasm</code> provides
 <code>WasmMemoryVault</code> for the in-memory web boundary.</p>
 <p>The realized QueryGraph service preserves the same sequence across a
 network:</p>
-<p><img src="assets/6b0bc060003a-diagram-6.png" /></p>
+<p><img
+src="assets/c9f626dea70e-diagram-6.png" /></p>
 <p>qg-python keeps the Ed25519 signing seed in typed runtime
 dependencies. qg-rust accepts the verified signing DID—not a
 caller-supplied JSON subject—as the policy principal. The signature
@@ -515,7 +515,8 @@ and fuller lineage are post-v1 schema work.</li>
 <code>CanDeclassify</code> promotion and quarantine propagation through
 every derived record are not complete.</li>
 <li><code>CanReadSensitive</code> reveals through
-<code>Sensitive</code>; <code>Secret</code> remains sealed.</li>
+<code>Sensitive</code>; <code>Secret</code> records need
+<code>reveal_secret</code> with <code>CanReadSecret</code>.</li>
 </ul>
 <p>These limits are not reasons to weaken the v1 claim. They make the
 claim reviewable: Lido delivers governed, persistent agent memory with a
