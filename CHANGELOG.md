@@ -5,6 +5,12 @@ by release version, then by the date the logical change landed.
 
 ## Unreleased
 
+### 2026-12-16
+
+- Publish checksum-verified Python distributions from stable GitHub
+  releases through PyPI Trusted Publishing. Allow manual dispatch from
+  main for an existing release.
+
 ## 1.0.0 — Spinoza
 
 ### 2026-12-16

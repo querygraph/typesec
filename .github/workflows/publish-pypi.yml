@@ -1,0 +1,55 @@
+name: Publish TypeSec to PyPI
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published GitHub release tag (vX.Y.Z)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pypi-${{ inputs.tag || github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'release' && !github.event.release.prerelease)
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/typesec/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download and verify the release distributions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release view "$TAG" --json isDraft,isPrerelease | jq -e '(.isDraft or .isPrerelease) | not'
+          version="${TAG#v}"
+          gh release download "$TAG" -p SHA256SUMS
+          if [[ "$TAG" == v1.0.0 ]]; then
+            echo '4507be82c7a6055ff796174b94c87c283b404a4b0ad0d95ce5b0771d89a729cd  SHA256SUMS' | sha256sum -c -
+          fi
+          gh release download "$TAG" -D dist -p "typesec-$version.tar.gz" -p "typesec-$version-*.whl"
+          cd dist
+          test -f "typesec-$version.tar.gz"
+          for file in "typesec-$version.tar.gz" "typesec-$version-"*.whl; do
+            test -f "$file"
+            awk -v name="$file" '$2 == name && NF == 2 {print $1 "  " name}' ../SHA256SUMS | sha256sum -c --strict -
+          done
+      - name: Publish via PyPI Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
