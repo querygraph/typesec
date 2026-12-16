@@ -56,6 +56,12 @@ Each set has a control file that must compile.
 
 ## How the port is verified
 
+From the repository root, `python3 scripts/verify_lean.py --oxcaml` runs
+`proofs/surface.exe` and checks the permission and label tables against
+the same Lean model as Rust. It exercises all sixteen typed joins through
+`Secure_value.zip`. This optional check needs Lean and the LeanOx checker.
+See [formal verification](../docs/formal-verification.md) for setup and scope.
+
 Each part is checked against the Rust implementation itself, not only
 against its own tests:
 

@@ -1,39 +1,124 @@
 # Formal verification of TypeSec (Lean 4)
 
-`proofs/lean/` is a Lean 4 development (toolchain `v4.36.0`, no Mathlib)
-that models TypeSec's authorization core and proves its security properties.
-It contains no `sorry` and no `native_decide`. The theorems depend only on
-Lean's standard axioms (`propext`, `Quot.sound`, `Classical.choice`). CI
-checks all of this in the `lean` job.
+TypeSec uses one [Lean 4.36 model](../proofs/lean/TypesecProofs.lean) for
+Rust and OxCaml. The model proves laws of the authorization core. A second
+set of proofs connects the current implementations to the model for a finite
+part of the API. For example, **only `read_secret` can reveal a secret, and
+joining two labels gives exactly the intersection of their readers**.
+Here a reader is a permission accepted by typed `reveal`. Public values
+also have a separate, unrestricted `into_public` operation.
 
-```bash
-cd proofs/lean
-lake build                 # check every proof
-lake exe conformance       # regenerate golden/*.jsonl
-cargo test -p typesec-core --test lean_conformance   # replay goldens against Rust
+## Run the checks
+
+From the repository root, with Python 3, rustup, Git and elan installed, run
+
+```sh
+rustup toolchain install 1.99.0 --profile minimal
+python3 scripts/verify_lean.py
 ```
 
-## What is proved, and of what
+The `lean` CI job runs this on pull requests and pushes to main. The first
+run fetches [slean at the pinned revision](https://github.com/vjeux/slean/tree/39aa860554a307b9e7ff6fbfa47a20276d771ef7/crates/slean-kcheck)
+under `target/slean-src` and builds its standalone Rust kernel with the
+upstream lockfile. Rust 1.99.0 is only for slean. TypeSec keeps its pinned
+Rust 1.96.0 and its standard Lean toolchain. For an existing build, set
+`SLEAN_KCHECK` to the absolute path of `slean-kcheck`.
 
-The theorems are about a **model** written to mirror the Rust code line for
-line. They are not about the Rust code directly. The two are tied together in
-three ways:
+For the OxCaml implementation, use the [5.4.0+ox switch](../oxcaml/README.md)
+and the [LeanOx checker](https://github.com/querygraph/leanox/blob/v0.1.0-alpha.1/PREVIEW.md).
+The optional command uses `leanox` on PATH or the executable named by
+`LEANOX`. With a built sibling checkout, run
 
-1. **Structure.** Each Lean definition names the Rust function it models and
-   follows its control flow: the same accumulator, short-circuits and
-   iteration order.
-2. **Differential conformance.** `lake exe conformance` enumerates all 1,364
-   verdict lists of length ≤ 4 for all four combinator strategies, plus the
-   permission names and the `lattice!` edge table.
-   `crates/typesec-core/tests/lean_conformance.rs` replays them against
-   `ComposedEngine` (sync and async) and `implication_pairs()`. A divergence
-   between the proven model and the shipped code fails CI. The comparison
-   includes reason strings.
-3. **Rust's own guards.** The trybuild compile-fail tests remain what make
-   `Capability`, `Permission`, `AgentState` and `PrivacyLevel` unforgeable or
-   sealed in Rust. Lean models that boundary as a proof field and relies on it.
+```sh
+LEANOX="$HOME/src/leanox/_build/default/bin/main.exe" python3 scripts/verify_lean.py --oxcaml
+```
 
-Out of scope:
+Both commands require a successful kernel replay. Missing tools, a checker
+declining a declaration, or an exhausted checker budget fail the command.
+The LeanOx path was exercised with 0.1.0-alpha.1 on Intel macOS. It uses
+the export reader, so it can run while the native frontend develops.
+
+## How an implementation edit reaches the proof
+
+1. **Observe the compiled implementation.** The [Rust test probe](../crates/typesec-core/src/secure_value/label/lean.rs)
+   obtains concrete types from `impl_permission!` and `impl_privacy_level!`.
+   At each concrete pair, rustc selects an inherent constant if the
+   `Implies` or `Reveals` bound holds and a fallback trait constant otherwise.
+   This catches even a handwritten impl outside `lattice!` or `reveals!`.
+   It also reads each `Join::Output` and `PrivacyLevel::read_authority()`.
+   The [OxCaml executable](../oxcaml/proofs/surface.ml) uses `Perm.names`,
+   `Perm.edges`, `Secure_value.reveals_table`, the read authorities and the
+   runtime labels returned by `zip` with all sixteen GADT witnesses.
+2. **Prove equality.** [Observed.lean](../proofs/lean/Observed.lean) reads
+   fresh JSON as data and embeds literal lists. `Observed.matches_model`
+   proves equality by reduction against [Surface.model](../proofs/lean/TypesecProofs/Surface.lean).
+   This checks the ordered names, four authorities, 169 implication decisions,
+   52 reveal decisions and 16 joins, including negative answers. The
+   `secret_readers` and `zip_readers` theorems use that equality. A change
+   to the model must still satisfy both laws.
+3. **Replay.** [Export.lean](../proofs/lean/Export.lean) discovers non-internal
+   theorems in the imported `Typesec` namespace, including generated lemmas,
+   requires the observation proofs and `Guard.end_to_end`, and checks the
+   transitive axiom dependencies against `propext`, `Quot.sound` and
+   `Classical.choice`. It exports the proofs and their dependencies as
+   Lean NDJSON for slean or LeanOx. Each run builds a fresh observation
+   module in a temporary directory. No checked-in snapshot can substitute
+   for running the probe.
+
+For a negative control in a disposable copy, add
+`impl Reveals<Secret> for CanReadSensitive {}` to
+`crates/typesec-core/src/secure_value/label.rs` and rerun the Rust command.
+The probe compiles, then Lean reports
+`reveals[secret, read_sensitive] = true, expected false` and rejects
+`matches_model`. In OxCaml, changing the secret branch of
+`Secure_value.joined` to return `sensitive` fails seven join cells.
+The abstract label has an integer representation inside the module, so
+this change can pass the type checker.
+
+### Trust boundary
+
+The proof covers the observed tables. It relies on the probes, the registered
+marker sets, the compilers and the data-to-term conversion. The Rust probe
+uses the test build. The OxCaml probe sees the listed witnesses, so an extra
+value in a public interface omitted from the table requires separate review.
+Neither kernel derives semantics from arbitrary Rust or OxCaml source.
+Changing a method to bypass a bound, omitting a resource check, or adding
+a release-only branch can leave these tables unchanged.
+
+## Other checks and proposed rollout
+
+Keep the model, conformance fixtures and compiler checks together. Run the
+existing suites from the repository root with
+
+```sh
+(cd proofs/lean && lake build && lake exe conformance && git diff --exit-code golden/)
+cargo test -p typesec-core
+(cd oxcaml && opam exec --switch=5.4.0+ox -- dune test)
+```
+
+The Rust sync and async combinators and both OxCaml combinator tests replay
+1,364 cases including reasons, over lists of up to four verdicts. The
+lattice fixtures check permission names and runtime edge order.
+Rust trybuild and OxCaml's negative Dune tests exercise sealing, constructors
+and restricted operations. The [port's differential tests](../oxcaml/README.md#how-the-port-is-verified)
+also cover CLI, Python, memory, codecs, providers and wasm.
+
+**Next CI step.** Run the OxCaml command and `dune test` as a separate job
+on pull requests and pushes to main with a pinned switch and LeanOx binary.
+Start with a reporting job while the checker evolves. Require it once the
+runner can reproduce both acceptance and rejection. Keep the Rust job
+independent. Only cache tools and ordinary library builds. For a new
+permission or label, review the registrations, witnesses, model and laws
+together before refreshing the conformance fixtures.
+
+| Area | Review finding and proposed next check |
+|---|---|
+| Policy composition and ODRL | The model proves laws for arbitrary lists. The combinator replay is bounded. Extract finite decision steps from both engines, including ODRL's unknown operand case, and prove that iterating the steps preserves denial when context is withheld. Test reason selection separately. |
+| Capabilities and memory | Rust uses `SystemTime` and `Duration`, OxCaml uses floating-point seconds, and the model uses naturals. Inject fixed clocks and compare mint, attenuation, coercion, expiry and revocation traces, then check that vault reads and declassification enforce resource identity. |
+| RBAC, graph policy and tools | Compare generated small policies across both implementations for role cycles, missing nodes, unbound calls and delegation. Check the guard before and after each codec. Keep graph-store and transport tests separate from the decision theorem. |
+| Macros, PPX, bindings and crypto | Retain compile-fail tests and generated-code comparisons. Python uses the OxCaml native layer, so exercise its actual ABI as well as the Rust oracle. Outputs matching test vectors say nothing about [timing or zeroization](../oxcaml/crypto/README.md). |
+
+### Other model limits
 
 - Glob matching (the `glob` crate) and graph node predicates are abstract
   parameters.
@@ -41,14 +126,14 @@ Out of scope:
   fractions are not covered.
 - Cryptography (DID/TypeDID, receipts, JWT) is not modelled.
 - Transport parsing (`mcp-gate`, `typesec proxy`, dialect codecs) is not
-  modelled. The guard theorem says the guard *decides* correctly, not that
-  every byte stream is routed through it. See the review findings below,
-  where several transports fail open.
+  modelled. The guard theorem assumes that the transport has delivered a
+  decoded request to the guard.
 
 ## Theorem map
 
 | Module | Rust source | Main results |
 |---|---|---|
+| `Surface` and `Observed` | `core/src/secure_value/label.rs`, `permissions.rs`, `lattice.rs` | `matches_model`, `secret_readers`, `zip_readers` over the compiled observations. |
 | `Combinator` | `core/src/combinator.rs`, `policy/fallback.rs` | Each strategy's `Verdicts` fold equals a declarative spec (`combine_*`).<br>`denyOverrides_allow_iff`: Allow ⇔ some Allow ∧ no Deny.<br>`denyOverrides_isDeny_iff`; `denyOverrides_deny_stable`: adding engines never lifts a Deny.<br>`denyOverrides_kind_perm`: order-independent.<br>`allowIfAll_allow_iff` (same predicate; `allowIfAll_ignores_delegate`).<br>`allowIfAny_allow_iff`; `priority_allow_iff`.<br>`combine_allow_needs_allow`: no strategy invents an Allow.<br>`fallback_eq_priority`. |
 | `Lattice` | `core/src/permissions.rs`, `lattice.rs` | The explicit `lattice!` table is a strict partial order (`implies_irrefl`, `implies_trans`, `implies_asymm`).<br>Permission names are injective.<br>`execute_isolated`; `ai_not_sensitive`; `atLeast_readSensitive_iff`.<br>`latticeEngine_allow_iff`: one-step promotion is sound and complete for the transitive closure. |
 | `Capability` | `core/src/capability.rs`, `revocation.rs`, `policy/mint.rs` | `mint_ok_iff`: mint succeeds ⇔ engine Allow; Deny and Delegate fail closed.<br>`Capability.authorized`: **every** capability, however derived, is backed by an engine Allow of an at-least-as-strong permission.<br>`Capability.lattice_allows`.<br>`active_antitone`: expiry and revocation are permanent.<br>`revoke_all_effective`; `mint_overflow_expired`.<br>`attenuated_le` / `attenuated_active`: attenuation never extends a lease.<br>`coerce_active`: coercions share revocation. |

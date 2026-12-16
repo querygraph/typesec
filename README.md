@@ -94,7 +94,7 @@ typesec-agent     ← SecureAgent: authenticate + request_capability + execute
 typesec-integrations ← JWT/OIDC, WorkOS FGA, Arcade-style tool auth, DID messaging
 typesec-macro     ← #[derive(TypesecRole)], policy! macro
 typesec-cli       ← validate / check / generate / run commands
-typesec-python    ← PyO3 bindings for Rust-backed Python policy gates
+typesec-python    ← Python policy gates with an OxCaml native library
 ```
 
 ### typesec-core
@@ -103,7 +103,8 @@ The foundation. Defines:
 
 - **`Permission`** — sealed marker trait. Implementations: `CanRead`, `CanWrite`,
   `CanDelete`, `CanExecute`, `CanDelegate`, `CanReadInternal`, `CanReadSensitive`,
-  `CanWriteSensitive`, `AiCanInfer`, `AiCanTrain`, `AiCanExfiltrate`.
+  `CanReadSecret`, `CanWriteSensitive`, `CanDeclassify`, `AiCanInfer`, `AiCanTrain`,
+  `AiCanExfiltrate`.
 
 - **`Capability<P, R>`** — unforgeable proof token. `P` is a permission type, `R` is a
   resource type. Holding one means a `PolicyEngine` approved the access.
@@ -353,7 +354,7 @@ cargo run --example odrl_agent
 cargo run -p typesec-cli --example provider_integrations
 ```
 
-For Python examples and the Rust-backed Python module, use asdf for the Python
+For Python examples and the OxCaml-backed Python module, use asdf for the Python
 version and uv for the virtualenv/dependencies:
 
 ```sh
@@ -373,6 +374,14 @@ that production code can turn into `pydantic_ai.capabilities.Capability` for
 `Agent(..., capabilities=[...])`. The native Python module lives in
 `crates/typesec-python`; its native layer is the OxCaml runtime in `oxcaml/`
 (`pip install crates/typesec-python` builds it with dune on the OxCaml switch).
+
+## Checking the authorization rules
+
+`python3 scripts/verify_lean.py` checks the compiled Rust permissions and
+privacy labels against the Lean model and replays the proofs with slean.
+Use `--oxcaml` for the [OxCaml port](oxcaml/README.md) and LeanOx.
+See [formal verification](docs/formal-verification.md) for setup, the
+properties checked and the limits of the proofs.
 
 ---
 

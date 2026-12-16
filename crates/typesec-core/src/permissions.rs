@@ -137,6 +137,14 @@ pub struct AiCanExfiltrate;
 
 macro_rules! impl_permission {
     ($($ty:ty => $name:literal),* $(,)?) => {
+        // Give the proof probe the same closed set of concrete types as rustc.
+        #[cfg(test)]
+        macro_rules! with_permissions {
+            ($probe:ident) => { $probe! { $($ty),* } };
+        }
+        #[cfg(test)]
+        pub(crate) use with_permissions;
+
         $(
             impl sealed::Sealed for $ty {}
             impl Permission for $ty {

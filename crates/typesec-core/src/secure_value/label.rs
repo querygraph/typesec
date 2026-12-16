@@ -44,6 +44,11 @@ pub struct Secret;
 
 macro_rules! impl_privacy_level {
     ($($ty:ty => $name:literal, $authority:ty),* $(,)?) => {
+        #[cfg(test)]
+        macro_rules! with_labels {
+            ($probe:ident) => { $probe! { $($ty),* } };
+        }
+
         $(
             impl sealed::Sealed for $ty {}
             impl PrivacyLevel for $ty {
@@ -140,3 +145,6 @@ impl_join!(Secret, Public => Secret);
 impl_join!(Secret, Internal => Secret);
 impl_join!(Secret, Sensitive => Secret);
 impl_join!(Secret, Secret => Secret);
+
+#[cfg(test)]
+mod lean;

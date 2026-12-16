@@ -5,6 +5,15 @@ by release version, then by the date the logical change landed.
 
 ## Unreleased
 
+### 2026-12-15
+
+- Check Rust permission implications, read authorities, label joins and
+  reveal grants against Lean on every pull request and push to main.
+  Replay the proofs with slean, including secret access and the intersection
+  of readers after a join. Add an optional OxCaml and LeanOx check using the
+  same proofs. Document coverage and the proposed rollout in
+  `docs/formal-verification.md`.
+
 ### 2026-12-14
 
 - Add a browser demo over the OxCaml `.wasm` (`oxcaml/wasm/web/`, built
