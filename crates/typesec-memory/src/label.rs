@@ -15,9 +15,7 @@ pub use typesec_core::secure_value::{PrivacyLevel, Public as PublicLevel};
 ///
 /// `Ord` follows declaration order, so `Public < Internal < Sensitive <
 /// Secret`, and `record.label <= ceiling` is exactly "label ⊑ clearance".
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, Default,
-)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum Label {
     /// Safe to reveal without a capability.
@@ -29,6 +27,24 @@ pub enum Label {
     Sensitive,
     /// Credentials or highly restricted inputs.
     Secret,
+}
+
+impl PartialOrd for Label {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Label {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        if self == other {
+            std::cmp::Ordering::Equal
+        } else if crate::verified::labels(*self, *other).0 {
+            std::cmp::Ordering::Less
+        } else {
+            std::cmp::Ordering::Greater
+        }
+    }
 }
 
 impl Label {
@@ -70,7 +86,7 @@ impl Label {
     /// The type-level least upper bound of two runtime labels.
     #[must_use]
     pub fn join(self, other: Self) -> Self {
-        self.max(other)
+        crate::verified::labels(self, other).1
     }
 }
 

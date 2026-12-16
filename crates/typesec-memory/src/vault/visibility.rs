@@ -55,26 +55,25 @@ impl<'a> RecordVisibility<'a> {
     }
 
     pub(crate) fn check(&self, record: &StoredRecord) -> Result<(), RecordRejection> {
-        if record.space_id != self.space_id {
-            return Err(RecordRejection::OutsideSpace);
-        }
-        if record.quarantined && !self.include_quarantined {
-            return Err(RecordRejection::Quarantined);
-        }
-        if !record.is_valid_at(self.valid_at) {
-            return Err(RecordRejection::NotValid);
-        }
-        if record.is_expired_at(self.retention_at) {
-            return Err(RecordRejection::RetentionExpired);
-        }
-        if !record.purposes.is_empty()
-            && !self
+        use crate::verified::{Verdict, verdict};
+        let allowed = record.purposes.is_empty()
+            || self
                 .purpose
-                .is_some_and(|purpose| record.purposes.iter().any(|allowed| allowed == purpose))
-        {
-            return Err(RecordRejection::PurposeDenied);
+                .is_some_and(|p| record.purposes.iter().any(|a| a == p));
+        match verdict(
+            record.space_id == self.space_id,
+            !record.quarantined || self.include_quarantined,
+            record.is_valid_at(self.valid_at),
+            record.is_expired_at(self.retention_at),
+            allowed,
+        ) {
+            Verdict::Outside => Err(RecordRejection::OutsideSpace),
+            Verdict::Quarantined => Err(RecordRejection::Quarantined),
+            Verdict::Invalid => Err(RecordRejection::NotValid),
+            Verdict::Expired => Err(RecordRejection::RetentionExpired),
+            Verdict::Denied => Err(RecordRejection::PurposeDenied),
+            Verdict::Visible => Ok(()),
         }
-        Ok(())
     }
 }
 
@@ -100,15 +99,21 @@ pub(super) fn split_visible(
 ) -> (Vec<RecalledMemory>, Vec<RedactedHit>) {
     let mut hits = Vec::new();
     let mut redacted = Vec::new();
-    for record in records
+    use crate::verified::{Disclosure, disclosure};
+    for (record, reveal) in records
         .into_iter()
         .filter(|record| visibility.check(record).is_ok())
-        // Suppressed records must not consume result slots either, or the
-        // count of visible hits would leak how many hidden records matched.
-        .filter(|record| above == AboveCeiling::Report || record.label <= ceiling)
+        // Suppress before limiting so a hidden match cannot consume a slot.
+        .filter_map(|record| {
+            match disclosure(record.label <= ceiling, above == AboveCeiling::Report) {
+                Disclosure::Suppress => None,
+                Disclosure::Redact => Some((record, false)),
+                Disclosure::Reveal => Some((record, true)),
+            }
+        })
         .take(limit.unwrap_or(usize::MAX))
     {
-        if record.label <= ceiling {
+        if reveal {
             hits.push(RecalledMemory::from_record(&record));
         } else {
             redacted.push(RedactedHit::from_record(&record));

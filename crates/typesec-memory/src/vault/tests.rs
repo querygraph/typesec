@@ -883,3 +883,78 @@ fn secret_records_reveal_only_with_read_secret() {
     let content = vault.reveal_secret(&space, &secret, &id, &ctx).unwrap();
     assert_eq!(content.text, "api key sk-123");
 }
+
+#[test]
+fn verified_memory_decisions() {
+    use visibility::RecordRejection::*;
+    let levels = [
+        Label::Public,
+        Label::Internal,
+        Label::Sensitive,
+        Label::Secret,
+    ];
+    let space = MemorySpace::new("user:alice", "profile");
+    let now = chrono::Utc::now();
+    let mut record = build_record_with_id_at(
+        &space,
+        draft("x", Provenance::Operator),
+        None,
+        MemoryId::next(),
+        now,
+    );
+    let id = record.space_id.clone();
+    let gate = RecordVisibility::new(&id, None, now, now, false);
+    for (i, &a) in levels.iter().enumerate() {
+        record.label = a;
+        for (j, &b) in levels.iter().enumerate() {
+            assert_eq!(a <= b, i <= j);
+            assert_eq!(a.join(b), levels[i.max(j)]);
+            for mode in [AboveCeiling::Report, AboveCeiling::Suppress] {
+                let (hits, stubs) = split_visible([record.clone()], &gate, b, Some(1), mode);
+                assert_eq!(hits.len(), usize::from(i <= j));
+                assert_eq!(
+                    stubs.len(),
+                    usize::from(i > j && mode == AboveCeiling::Report)
+                );
+            }
+        }
+    }
+    let mut public = record.clone();
+    public.label = Label::Public;
+    let (hits, stubs) = split_visible(
+        [record.clone(), public],
+        &gate,
+        Label::Public,
+        Some(1),
+        AboveCeiling::Suppress,
+    );
+    assert_eq!(hits.len(), 1, "a hidden record must not consume the slot");
+    assert!(stubs.is_empty());
+
+    for failures in 0..32u32 {
+        record.space_id = if failures & 1 != 0 {
+            String::new()
+        } else {
+            id.clone()
+        };
+        record.quarantined = failures & 2 != 0;
+        record.invalid_at = (failures & 4 != 0).then_some(now);
+        record.expires_at = (failures & 8 != 0).then_some(now);
+        record.purposes = if failures & 16 != 0 {
+            vec!["support".into()]
+        } else {
+            vec![]
+        };
+        let order = [
+            OutsideSpace,
+            Quarantined,
+            NotValid,
+            RetentionExpired,
+            PurposeDenied,
+        ];
+        assert_eq!(
+            gate.check(&record).err(),
+            order.get(failures.trailing_zeros() as usize).copied()
+        );
+    }
+}

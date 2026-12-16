@@ -82,6 +82,25 @@ jobs:
         working-directory: typesec
         run: cargo bench --workspace -- --test
 
+  vermod:
+    name: Verified memory modules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install OxCaml for the LeanOx bridge and memory tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y opam libgmp-dev
+          opam init --bare --disable-sandboxing -y
+          opam repository add ox git+https://github.com/oxcaml/opam-repository.git --dont-select -y
+          opam switch create 5.4.0+ox ocaml-variants.5.4.0+ox --repos=ox,default -y
+          opam install --switch=5.4.0+ox -y dune ocamlfind zarith yojson re
+      - name: Verify both backends and check generated sources
+        run: python3 scripts/verify_modules.py
+      - name: Test the OxCaml memory adapters
+        working-directory: oxcaml
+        run: opam exec --switch=5.4.0+ox -- dune test memory/test/whitebox_core
+
   lean:
     name: lean proofs · conformance goldens
     runs-on: ubuntu-latest
@@ -94,6 +113,12 @@ jobs:
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
             | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Check Verified Modules with upstream Lean
+        working-directory: proofs/vermod
+        run: |
+          lean Labels.lean
+          lean Visibility.lean
 
       - name: Check proofs
         working-directory: proofs/lean

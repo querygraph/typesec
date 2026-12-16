@@ -380,6 +380,8 @@ that production code can turn into `pydantic_ai.capabilities.Capability` for
 `python3 scripts/verify_lean.py` checks the compiled Rust permissions and
 privacy labels against the Lean model and replays the proofs with slean.
 Use `--oxcaml` for the [OxCaml port](oxcaml/README.md) and LeanOx.
+For memory labels and vault reads, `python3 scripts/verify_modules.py`
+checks both languages against the same [Vermod contracts](proofs/vermod).
 See [formal verification](docs/formal-verification.md) for setup, the
 properties checked and the limits of the proofs.
 

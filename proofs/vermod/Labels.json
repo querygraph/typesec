@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "source": "Labels.lean",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "exports": [
+    "withinLimit",
+    "joinLabel"
+  ],
+  "proofs": [
+    "permitted",
+    "restricted",
+    "rightHigher",
+    "leftHigher"
+  ],
+  "intBounds": [],
+  "policy": {
+    "noAxioms": true,
+    "allow": []
+  },
+  "machineNatMax": null
+}

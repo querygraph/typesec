@@ -70,6 +70,7 @@ pub mod record;
 pub mod space;
 pub mod store;
 pub mod vault;
+mod verified;
 
 pub use cognition::{
     AuthorizedCognitionInput, CognitionApplyError, CognitionAuditEvidence, CognitionAuthorityError,

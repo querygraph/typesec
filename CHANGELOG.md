@@ -7,6 +7,10 @@ by release version, then by the date the logical change landed.
 
 ### 2026-12-16
 
+- Generate Rust and OxCaml memory label and vault visibility decisions
+  from two shared Vermod Verified Modules. CI checks both backends, the
+  axiom-free laws and the checked-in decisions.
+
 - Upgrade the workspace, OxCaml comparison probe and slean build to Rust
   1.100.1. Refresh the compile-fail diagnostics and regenerate the OxCaml
   escaping and uppercase tables to match Rust's Unicode 18 behavior.

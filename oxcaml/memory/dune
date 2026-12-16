@@ -11,7 +11,7 @@
   input label lifecycle limits ollama outcome
   prepare prepared proposal receipt record recovery
   router scope serde sha256 space store
-  time validate vault vault_types visibility))
+  time validate vault vault_types verified visibility))
 
 ; The Rust crate embeds its conformance corpus with include_str!.
 (rule

@@ -23,13 +23,17 @@ let create ~space_id ~purpose ~valid_at ~retention_at ~include_quarantined =
   { space_id; purpose; valid_at; retention_at; include_quarantined }
 
 let check v (r : Record.stored) : (unit, rejection) result =
-  if r.space_id <> v.space_id then Error Outside_space
-  else if r.quarantined && not v.include_quarantined then Error Quarantined
-  else if not (Record.is_valid_at r v.valid_at) then Error Not_valid
-  else if Record.is_expired_at r v.retention_at then Error Retention_expired
-  else if r.purposes <> [] && not (match v.purpose with Some p -> List.mem p r.purposes | None -> false) then
-    Error Purpose_denied
-  else Ok ()
+  let allowed =
+    r.purposes = [] || match v.purpose with Some p -> List.mem p r.purposes | None -> false
+  in
+  match Verified.verdict (r.space_id = v.space_id) (not r.quarantined || v.include_quarantined)
+          (Record.is_valid_at r v.valid_at) (Record.is_expired_at r v.retention_at) allowed with
+  | Outside -> Error Outside_space
+  | Quarantined -> Error Quarantined
+  | Invalid -> Error Not_valid
+  | Expired -> Error Retention_expired
+  | Denied -> Error Purpose_denied
+  | Visible -> Ok ()
 
 (* Report records above the ceiling as redacted stubs, or suppress them. A
    content-selected candidate set (text or entity filter, semantic ranking,
@@ -39,11 +43,18 @@ type above = Report | Suppress
 
 let split_visible records v ceiling limit above : Vault_types.recalled list * Vault_types.redacted list =
   let eligible =
-    List.filter
-      (fun (r : Record.stored) -> check v r = Ok () && (above = Report || Label.le r.label ceiling))
+    List.filter_map
+      (fun (r : Record.stored) ->
+        if check v r <> Ok () then None
+        else match Verified.disclosure (Label.le r.label ceiling) (above = Report) with
+          | Suppress -> None
+          | Redact -> Some (Either.Right r)
+          | Reveal -> Some (Either.Left r))
       records
   in
   let taken = match limit with Some n -> List.filteri (fun i _ -> i < n) eligible | None -> eligible in
-  let hits = List.filter_map (fun (r : Record.stored) -> if Label.le r.label ceiling then Some (Vault_types.recalled_of_record r) else None) taken in
-  let redacted = List.filter_map (fun (r : Record.stored) -> if Label.le r.label ceiling then None else Some (Vault_types.redacted_of_record r)) taken in
-  (hits, redacted)
+  List.partition_map
+    (function
+      | Either.Left r -> Either.Left (Vault_types.recalled_of_record r)
+      | Either.Right r -> Either.Right (Vault_types.redacted_of_record r))
+    taken

@@ -8,6 +8,47 @@ joining two labels gives exactly the intersection of their readers**.
 Here a reader is a permission accepted by typed `reveal`. Public values
 also have a separate, unrestricted `into_public` operation.
 
+## Verified Modules for memory
+
+Rust and OxCaml use two shared [Vermod](https://github.com/querygraph/vermod)
+modules for decisions on vault reads.
+
+| Module | Checked laws | Inputs supplied by the host |
+| --- | --- | --- |
+| [Labels](../proofs/vermod/Labels.lean) | A level is readable exactly when it is at most the ceiling. Joining levels returns the higher one. | Public, Internal, Sensitive and Secret map to ranks 0 through 3. |
+| [Visibility](../proofs/vermod/Visibility.lean) | The first failing check wins in space, quarantine, validity, retention and purpose order. A permitted record above clearance is redacted on a report or suppressed on a content search. | The host compares IDs, dates and purposes, applies the quarantine override and selects the reporting mode. |
+
+Each JSON request beside its Lean file lists the exported functions and
+theorems and forbids axioms. The verifier builds pinned revisions of Vermod
+and LeanOx under `target/`, cloning from `~/src/vermod` and `~/src/leanox`
+when present or from QueryGraph on GitHub. Local edits in those checkouts
+stay separate. Use Python 3.10+, Git, Make, the workspace Rust toolchain and
+the `5.4.0+ox` opam switch with Dune 3.22+, ocamlfind, zarith, yojson and re.
+
+```sh
+python3 scripts/verify_modules.py
+cargo test --locked -p typesec-memory --all-features
+(cd oxcaml && opam exec --switch=5.4.0+ox -- dune test memory)
+```
+
+LeanOx checks each module and slean replays the same elaboration. The
+verifier compiles both generated libraries and runs the two observers on
+all 16 label pairs, 32 combinations of record predicates and four disclosure
+cases. Only after both agree does it specialize the outputs into exhaustive
+matches for [Rust](../crates/typesec-memory/src/verified.rs) and
+[OxCaml](../oxcaml/memory/verified.ml). This keeps ordinary builds independent
+of the proof tools. After changing a contract, run
+`python3 scripts/verify_modules.py --write`, review both generated files and
+rerun the checks. CI runs the verifier in read-only mode and checks the
+contracts with upstream Lean as well.
+
+The laws cover the pure decisions. The observers, specialization step,
+host inputs, storage, and order of filtering and limiting remain trusted.
+Both host suites exercise the actual adapters, including a hidden result
+ahead of a visible result with a one-record limit. When adding a new label
+or predicate, extend the observers, specialization domain and host tests
+together.
+
 ## Run the checks
 
 From the repository root, with Python 3, rustup, Git and elan installed, run

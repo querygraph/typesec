@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "source": "Visibility.lean",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "exports": [
+    "checkRecord",
+    "disclose"
+  ],
+  "proofs": [
+    "wrongSpace",
+    "isolated",
+    "invalidTime",
+    "pastRetention",
+    "wrongPurpose",
+    "eligible",
+    "withinCeiling",
+    "hiddenScan",
+    "hiddenSearch"
+  ],
+  "intBounds": [],
+  "policy": {
+    "noAxioms": true,
+    "allow": []
+  },
+  "machineNatMax": null
+}
