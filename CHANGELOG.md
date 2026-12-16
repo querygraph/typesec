@@ -7,6 +7,9 @@ by release version, then by the date the logical change landed.
 
 ### 2026-12-16
 
+- Compare TypeSec 1.0.0 with WorkOS and Arcade.dev in `POSITION.md`,
+  including provider composition tests and integration priorities.
+
 - Publish checksum-verified Python distributions from stable GitHub
   releases through PyPI Trusted Publishing. Allow manual dispatch from
   main for an existing release.
