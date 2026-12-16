@@ -4,4 +4,5 @@
 ; typesec-memory free of typesec-integrations by default).
 (library
  (name typesec_memory_receipts)
+ (public_name typesec.memory_receipts)
  (libraries typesec_memory typesec_receipt))

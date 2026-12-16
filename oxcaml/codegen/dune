@@ -2,4 +2,5 @@
 ; graph schema + Cypher DDL helpers of typesec-rbac's graph_policy module.
 (library
  (name typesec_codegen)
+ (public_name typesec.codegen)
  (libraries typesec unix))

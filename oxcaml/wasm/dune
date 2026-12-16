@@ -3,4 +3,5 @@
 ; to JavaScript for wasm_of_ocaml.
 (library
  (name typesec_wasm)
+ (public_name typesec.wasm)
  (libraries typesec typesec_memory typesec_serde))

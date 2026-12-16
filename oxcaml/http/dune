@@ -1,5 +1,6 @@
 (library
  (name typesec_http)
+ (public_name typesec.http)
  (libraries typesec threads.posix)
  (foreign_stubs
   (language c)

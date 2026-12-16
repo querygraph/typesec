@@ -2,4 +2,5 @@
 ; JWT/OIDC and the providers.
 (library
  (name typesec_umbrella_full)
+ (public_name typesec.umbrella_full)
  (libraries typesec_umbrella typesec_integrations typesec_did typesec_receipt))

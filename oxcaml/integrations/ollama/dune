@@ -5,4 +5,5 @@
 ; typesec-integrations.
 (library
  (name typesec_memory_ollama)
+ (public_name typesec.memory_ollama)
  (libraries typesec_memory typesec_http))

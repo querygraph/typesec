@@ -14,10 +14,13 @@ from pathlib import Path
 from setuptools import setup
 from setuptools.command.bdist_wheel import bdist_wheel
 from setuptools.command.build_py import build_py
+from setuptools.command.sdist import sdist
 from setuptools.dist import Distribution
 
 HERE = Path(__file__).resolve().parent
-OXCAML = HERE.parent.parent / "oxcaml"
+OXCAML = HERE / "oxcaml"
+if not OXCAML.is_dir():
+    OXCAML = HERE.parent.parent / "oxcaml"
 TARGET = HERE / "python" / "typesec" / "typesec_native.so"
 
 
@@ -33,6 +36,24 @@ def build_native() -> None:
         check=True,
     )
     shutil.copyfile(OXCAML / "_build" / "default" / "native" / "typesec_native.so", TARGET)
+
+
+class SourceDistribution(sdist):
+    """Keep the native build self-contained when pip unpacks the archive."""
+
+    def make_release_tree(self, base_dir, files):
+        super().make_release_tree(base_dir, [f for f in files if not f.endswith(".so")])
+        dest = Path(base_dir) / "oxcaml"
+        dest.mkdir(exist_ok=True)
+        shutil.copyfile(OXCAML / "dune-project", dest / "dune-project")
+        for name in ("lib", "memory", "native"):
+            (dest / name).mkdir(exist_ok=True)
+            for source in (OXCAML / name).iterdir():
+                if source.name in ("dune", "conformance_corpus.json") or source.suffix in (
+                    ".ml", ".mli", ".c", ".h"
+                ):
+                    shutil.copyfile(source, dest / name / source.name)
+        shutil.copyfile(OXCAML.parent / "LICENSE", dest.parent / "LICENSE")
 
 
 class BuildPyWithNative(build_py):
@@ -57,6 +78,6 @@ class PlatformWheel(bdist_wheel):
 
 
 setup(
-    cmdclass={"build_py": BuildPyWithNative, "bdist_wheel": PlatformWheel},
+    cmdclass={"sdist": SourceDistribution, "build_py": BuildPyWithNative, "bdist_wheel": PlatformWheel},
     distclass=BinaryDistribution,
 )

@@ -27,14 +27,14 @@ agent = ["dep:typesec-agent"]
 conformance = []
 
 [dependencies]
-typesec-core = { version = "0.14.0", path = "../typesec-core" }
+typesec-core = { version = "1.0.0", path = "../typesec-core" }
 # Only for the `graph-memory` store; kept optional so the core stays lean and
 # wasm-buildable.
 grust-graph = { workspace = true, optional = true }
 # Only for the `receipts` feature.
-typesec-integrations = { version = "0.14.0", path = "../typesec-integrations", optional = true }
+typesec-integrations = { version = "1.0.0", path = "../typesec-integrations", optional = true }
 # Only for the `agent` feature.
-typesec-agent = { version = "0.14.0", path = "../typesec-agent", optional = true }
+typesec-agent = { version = "1.0.0", path = "../typesec-agent", optional = true }
 chrono = { workspace = true }
 # Record ids carry random bits so they are unique across processes.
 # Version 0.3 matches the JS backend typesec-wasm already configures.
@@ -47,9 +47,9 @@ tracing = { workspace = true }
 
 [dev-dependencies]
 criterion = { workspace = true }
-typesec-rbac = { version = "0.14.0", path = "../typesec-rbac" }
-typesec-odrl = { version = "0.14.0", path = "../typesec-odrl" }
-typesec-integrations = { version = "0.14.0", path = "../typesec-integrations" }
+typesec-rbac = { version = "1.0.0", path = "../typesec-rbac" }
+typesec-odrl = { version = "1.0.0", path = "../typesec-odrl" }
+typesec-integrations = { version = "1.0.0", path = "../typesec-integrations" }
 ed25519-dalek = { workspace = true }
 chrono = { workspace = true }
 trybuild = "1"

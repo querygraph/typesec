@@ -82,7 +82,7 @@ let handle t (line : string) : string option =
               reply
                 (obj
                    [ ("protocolVersion", s "2024-11-05"); ("capabilities", obj [ ("tools", obj []) ]);
-                     ("serverInfo", obj [ ("name", s "typesec-memory-serve"); ("version", s "0.14.0") ]) ])
+                     ("serverInfo", obj [ ("name", s "typesec-memory-serve"); ("version", s "1.0.0") ]) ])
           | "tools/list" -> reply (tools_list ())
           | "tools/call" -> Some (handle_tool_call t message id)
           | "ping" -> reply (obj [])

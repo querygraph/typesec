@@ -4,6 +4,7 @@
 ;   let%typesec_tool f args = ... [@@tool action = "...", resource = "...", ...]
 (library
  (name typesec_ppx)
+ (public_name typesec.ppx)
  (kind ppx_rewriter)
  (libraries ppxlib)
  (ppx_runtime_libraries typesec typesec_role)

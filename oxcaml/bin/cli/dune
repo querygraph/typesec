@@ -3,4 +3,5 @@
 ; the pure cores (gate, scrubbers, replay).
 (library
  (name typesec_cli)
+ (public_name typesec.cli)
  (libraries typesec typesec_agent typesec_memory typesec_codegen typesec_server unix threads.posix))

@@ -16,7 +16,7 @@ members = [
 exclude = ["fuzz"]
 
 [workspace.package]
-version = "0.14.0"
+version = "1.0.0"
 edition = "2024"
 authors = ["typesec contributors"]
 license = "MIT OR Apache-2.0"
@@ -72,9 +72,9 @@ jsonschema = { version = "0.26", default-features = false }
 axum = "0.8"
 criterion = "0.5"
 proptest = "1"
-grust-graph = { version = "0.13.0", features = ["typed-zod-rs"] }
-grust-cypher = { version = "0.13.0" }
-grust-sail = { version = "0.13.0" }
+grust-graph = { version = "0.24.1", features = ["typed-zod-rs"] }
+grust-cypher = { version = "0.24.1" }
+grust-sail = { version = "0.24.1" }
 
 [profile.release]
 lto = true

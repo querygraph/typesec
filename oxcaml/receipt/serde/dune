@@ -2,4 +2,5 @@
 ; typesec_did so their wire errors read like the Rust ones.
 (library
  (name typesec_serde)
+ (public_name typesec.serde)
  (libraries typesec))

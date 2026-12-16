@@ -2,4 +2,5 @@
 ; Build on the OxCaml switch: opam exec --switch 5.4.0+ox -- dune build
 (library
  (name typesec)
+ (public_name typesec)
  (libraries unix re))

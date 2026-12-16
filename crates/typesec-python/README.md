@@ -1,6 +1,6 @@
 # typesec (Python)
 
-Type-level security for AI agents: a Rust policy core (RBAC / ODRL / graph)
+Type-level security for AI agents: an OxCaml policy core (RBAC / ODRL / graph)
 behind a deny-by-default tool-call guard that speaks the wire shapes of
 OpenAI, Anthropic, LangChain, Pydantic AI, and MCP.
 
@@ -24,7 +24,9 @@ bindings can scope the resource per call (`resource_arg`), require arguments,
 and constrain argument values with globs.
 
 The native layer is the OxCaml runtime (`oxcaml/` in the repository), loaded
-with `ctypes`. Build from source with `pip install crates/typesec-python` from
+with `ctypes`. Install with `pip install typesec`. Source builds require
+the `5.4.0+ox` opam switch with Dune 3.22+ and re. Set `TYPESEC_OPAM_SWITCH`
+to select another OxCaml switch. Build from source with `pip install crates/typesec-python` from
 a checkout of the
 [typesec repository](https://github.com/querygraph/typesec); the full guide is
 `docs/agent-interop.md` there.

@@ -3,4 +3,5 @@
 ; arithmetic is Zarith (GMP): NOT constant time — see README.md.
 (library
  (name typesec_crypto)
+ (public_name typesec.crypto)
  (libraries zarith))

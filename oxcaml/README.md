@@ -8,6 +8,21 @@ the native layer behind the Python package:
 - Only `typesec._native` changed. It is now a `ctypes` binding to
   `typesec_native.so` built here, in place of the PyO3 extension.
 
+## Install Spinoza
+
+In an OxCaml switch with the OxCaml overlay enabled, run
+
+```sh
+opam repository add typesec-releases git+https://github.com/querygraph/typesec.git#opam
+opam install typesec.1.0.0
+typesec --version
+```
+
+Dune consumers can use `(libraries typesec typesec.memory)`. The opam
+package installs a `typesec` command, which shares its name with the Rust CLI.
+
+## Build from source
+
 Everything here is built and tested on the **OxCaml** switch `5.4.0+ox`
 (OxCaml 5.4.0). Stock OCaml is not targeted, and none of the results below
 were measured on it.

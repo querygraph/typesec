@@ -342,16 +342,16 @@ The root workspace uses Rust 2024. Common dependencies are declared in
 `x25519-dalek`, `chacha20poly1305`, `sha2`, `getrandom`).
 
 Grust is published on crates.io (`grust-graph`, `grust-cypher`, and `grust-sail`
-are at `0.13.0`, Prawn). Dorsoduro pins the registry releases only, so a
+are at `0.24.1`). Spinoza pins the registry releases only, so a
 Typesec checkout builds identically with or without a sibling `../grust`
 working copy, and a Grust checkout in mid-development can never leak into a
 Typesec build:
 
 ```toml
 # workspace Cargo.toml
-grust-graph  = { version = "0.13.0", features = ["typed-zod-rs"] }
-grust-cypher = { version = "0.13.0" }
-grust-sail   = { version = "0.13.0" }
+grust-graph  = { version = "0.24.1", features = ["typed-zod-rs"] }
+grust-cypher = { version = "0.24.1" }
+grust-sail   = { version = "0.24.1" }
 ```
 
 To develop Typesec and Grust together, add a temporary `[patch.crates-io]`
@@ -2266,6 +2266,19 @@ receipts, JSON-Schema arguments, OpenTelemetry audit spans, policy-aware tool
 listing, replayable decision logs, `#[typesec_tool]`, lease attenuation, and
 conversation typestate carry the same authority contract across Rust, Python,
 and WASM. Torcello also moves the graph substrate to Grust **0.12.0, Lobster**.
+
+## Spinoza (1.0.0)
+
+The Rust and OxCaml vaults now share two Verified Modules. Their Lean
+contracts specify label ordering, joins, record eligibility and disclosure.
+Vermod checks the proofs and generates both implementations. The host
+still selects the clearance and supplies the facts about each record.
+For example, a content search suppresses an over-clearance match before
+applying the result limit. A space scan can return a redacted stub.
+
+The Python package loads the OxCaml runtime with ctypes. The OxCaml CLI
+and libraries are packaged together for opam. The Rust workspace uses
+Rust 1.100.1 and the Grust 0.24.1 registry releases.
 
 ## Dorsoduro (0.14.0)
 

@@ -3,4 +3,5 @@
 ; library typesec_ppx, added with (preprocess (pps typesec_ppx)).
 (library
  (name typesec_umbrella)
+ (public_name typesec.umbrella)
  (libraries typesec typesec_agent))

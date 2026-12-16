@@ -2,4 +2,5 @@
 ; typesec_core::role); linked automatically via ppx_runtime_libraries.
 (library
  (name typesec_role)
+ (public_name typesec.role)
  (libraries typesec))

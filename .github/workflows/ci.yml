@@ -18,39 +18,15 @@ jobs:
         with:
           path: typesec
 
-      # typesec depends on Grust through a local *path* dependency
-      # (`../grust/crates/...` in the workspace Cargo.toml). CI must place a
-      # Grust checkout as a sibling of the typesec checkout so the path resolves.
-      - name: Check out Grust (path dependency)
-        uses: actions/checkout@v4
-        with:
-          repository: querygraph/grust
-          path: grust
-          # Pin to the Grust ref that provides the API typesec builds against;
-          # bump deliberately when the typesec/Grust contract changes. If
-          # querygraph/grust is private, also pass a token with read access:
-          #   token: ${{ secrets.GRUST_CHECKOUT_TOKEN }}
-          # TypeSec 0.13.1 tracks the reviewed Grust 0.12.1 release candidate.
-          # Pin the commit so a moving or older `main` cannot silently change
-          # this cross-repository build contract.
-          ref: a178c30de9b5c194fae68c9bed37c6665e1096ad
-
       - name: Show toolchain (pinned by rust-toolchain.toml)
         working-directory: typesec
         run: |
           rustup show
           cargo --version
 
-      # `cargo fmt --all` also reformats the Grust path dependency, so the fmt
-      # check is scoped to the typesec packages. Keep this list in sync with
-      # the workspace `members` in Cargo.toml.
       - name: rustfmt
         working-directory: typesec
-        run: >
-          cargo fmt --check
-          -p typesec-core -p typesec-rbac -p typesec-odrl -p typesec-agent
-          -p typesec-integrations -p typesec-macro -p typesec-cli
-          -p typesec-memory -p typesec-python -p typesec-wasm -p typesec
+        run: cargo fmt --all --check
 
       - name: clippy
         working-directory: typesec

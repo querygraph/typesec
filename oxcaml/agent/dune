@@ -3,4 +3,5 @@
 ; interop items not already in lib/tool_guard.ml and lib/dialects.ml.
 (library
  (name typesec_agent)
+ (public_name typesec.agent)
  (libraries typesec))

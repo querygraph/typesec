@@ -2,4 +2,5 @@
 ; `typesec proxy` (over Typesec_http's libcurl binding).
 (library
  (name typesec_server)
+ (public_name typesec.server)
  (libraries unix threads.posix typesec_http))

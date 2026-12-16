@@ -24,7 +24,7 @@ let opt ?(required = false) ?default ?check long help =
 let req long help = opt ~required:true long help
 let flag long help = { long; value_name = None; help; required = false; default = None; check = None }
 
-let version = "typesec 0.14.0"
+let version = "typesec 1.0.0"
 let about = "Type-level AI security policy enforcement CLI"
 let verbose_help = "Enable verbose logging (set RUST_LOG=debug for full detail)"
 

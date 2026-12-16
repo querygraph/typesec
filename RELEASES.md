@@ -1,13 +1,13 @@
 # Typesec releases
 
-Versioning is `0.MINOR.0` — a minor bump per release (in `0.x`, a minor may
-include breaking changes). Each release carries a **codename after a Venetian
-landmark**, assigned in list order.
+TypeSec entered the 1.x series with Spinoza. The 0.x releases used
+Venetian landmarks in list order. Spinoza leaves Cannaregio available.
 
 ## Release log
 
 | Version | Codename | Notes |
 |---|---|---|
+| 1.0.0 | Spinoza | OxCaml libraries and CLI, Python bindings to the OxCaml runtime, shared Verified Modules for label and visibility decisions, Rust 1.100.1 and Grust 0.24.1. |
 | 0.14.0 | Dorsoduro | The alignment release: tracks Grust 0.13.0 (Prawn) from crates.io only (no sibling path dependencies), plus the post-Lido performance work (accelerated SHA-256, pruned replay claims, one-pass cognition identity, keyword-indexed selective recall, bounded top-k) and signed, immutable-model-bound semantic decision receipts consumed by LakeCat's Apache Ossie publication path. |
 | 0.13.1 | Arsenale | Patch release of the Marciana cognition and capability-memory APIs, aligned with Grust 0.12.1 and published for registry consumers. |
 | 0.13.0 | Lido | The Marciana release: capability-secured agent memory with clearance-typed recall, provenance quarantine, purpose and retention policy, audited forgetting, Grust-backed temporal memory, guarded Rust/Python/WASM/MCP surfaces, a shared backend conformance contract, and the durable QueryGraph service proof. Post-v1 scale and hosted-service limits remain explicit. |
@@ -59,9 +59,9 @@ To cut a release:
 
 1. Bump the workspace version **and** the internal path-dep constraints (they
    must match or cargo errors), and `crates/typesec-python/pyproject.toml`.
-2. Bump the Grust path-dep constraints if tracking a new Grust release.
+2. Update the Grust registry constraints and the stack dependency matrix. Set the OxCaml version in `oxcaml/dune-project`, CLI, server and tests.
 3. Move the `CHANGELOG.md` `Unreleased` section under the new version.
 4. Add the version + codename row to the **Release log** above and strike the
    codename off the pool.
-5. Rebuild the book (`docs/book/build.sh` reads the version from `Cargo.toml`).
+5. Rebuild the book following `FIRSTPAIR.md`.
 6. Tag `vX.Y.Z` and create a GitHub release titled with the codename.

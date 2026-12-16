@@ -4,4 +4,5 @@
 ; OxCaml; build on the 5.4.0+ox switch.
 (library
  (name typesec_did)
+ (public_name typesec.did)
  (libraries typesec typesec_crypto typesec_serde typesec_http unix threads.posix))

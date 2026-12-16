@@ -2,6 +2,7 @@
 ; information-flow-typed memory for AI agents.
 (library
  (name typesec_memory)
+ (public_name typesec.memory)
  (libraries typesec unix)
  ; Everything but the facade is private: typesec_memory.mli is the whole
  ; public surface, so its abstract types hold.

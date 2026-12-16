@@ -5,7 +5,13 @@ by release version, then by the date the logical change landed.
 
 ## Unreleased
 
+## 1.0.0 — Spinoza
+
 ### 2026-12-16
+
+- Release the workspace and Python package as 1.0.0 with Grust 0.24.1.
+  Package the OxCaml CLI and libraries for opam and include the native
+  runtime sources in the Python source distribution.
 
 - Generate Rust and OxCaml memory label and vault visibility decisions
   from two shared Vermod Verified Modules. CI checks both backends, the
