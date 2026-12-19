@@ -190,6 +190,11 @@ Public listing returned B, C and one redacted stub
 Public text search returned B, with or without A
 Internal text search returned A
 Inline, fresh and pooled searches agree</code></pre>
+<p>Ask for A by ID. The agent calls <code>Vault.recall_ids_at</code>
+with just that ID and checks that a public reader gets the same stub as
+in the listing. Now search for <em>Espresso</em>. Even a stub for A
+would give away a word in the note. The public answer starts with B and
+contains no stub.</p>
 <p>Each successful read must emit one audit event. A read in Bob’s space
 with the capability for Alice must fail before the store sees a query.
 The agent checks both conditions. It compares the whole reply from a Vox

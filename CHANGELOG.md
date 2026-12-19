@@ -21,8 +21,8 @@ by release version, then by the date the logical change landed.
   shared book build and preserve the versioned Kindle title.
 
 - Include the 1.1.0 manual in PDF, EPUB, MOBI and web editions with
-  a chapter on the hidden espresso match and the Vox vault. The print
-  and ebook publication pages identify source revision `59b22ccb`.
+  a chapter on the hidden espresso match, the by-ID lookup and the Vox
+  vault. The publication pages identify source revision `49c2258b`.
 
 - Keep the OxCaml build and the opam test step on the same release
   profile. A client linking the installed vault and core libraries
