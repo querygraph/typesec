@@ -2,6 +2,9 @@
 
 **Agentic AI security using Rust's type system.**
 
+[Read the TypeSec manual](https://firstpair.org/read/typesec/) ·
+[Try the Vox memory agent](oxcaml/README.md#a-parallel-memory-search-with-vox)
+
 Typesec was inspired by David Andrzejewski's Scale By the Bay talk,
 ["Privacy aware data science in Scala with monads and type level programming"](https://www.youtube.com/watch?v=hoVIqh1qjXM),
 which connected data-science privacy work to typed information-flow control.
@@ -382,6 +385,9 @@ privacy labels against the Lean model and replays the proofs with slean.
 Use `--oxcaml` for the [OxCaml port](oxcaml/README.md) and LeanOx.
 For memory labels and vault reads, `python3 scripts/verify_modules.py`
 checks both languages against the same [Vermod contracts](proofs/vermod).
+Use `--pair rattle-vox` for the AnTT proofs of the Rattle policy and
+the actual [OxCaml search](oxcaml/vox/recall.ml) or `--pair both` to
+compare all 52 decisions with slean and LeanOx.
 See [formal verification](docs/formal-verification.md) for setup, the
 properties checked and the limits of the proofs.
 

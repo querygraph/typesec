@@ -1,4 +1,4 @@
-# Formal verification of TypeSec (Lean 4)
+# Formal verification of TypeSec with Lean and AnTT
 
 TypeSec uses one [Lean 4.36 model](../proofs/lean/TypesecProofs.lean) for
 Rust and OxCaml. The model proves laws of the authorization core. A second
@@ -48,6 +48,52 @@ Both host suites exercise the actual adapters, including a hidden result
 ahead of a visible result with a one-record limit. When adding a new label
 or predicate, extend the observers, specialization domain and host tests
 together.
+
+## Rattle and Vox on the same files
+
+For the optional AnTT path, use the same Rust toolchain and OxCaml
+switch. Configure the [pinned Vermod driver](https://github.com/querygraph/vermod/blob/9484a5e5cf72d64d06bd55fc7036d9dcd5ccc104/antt/README.md)
+with a bootstrapped Rattle compiler, Bazel and both AnTT tools on an
+x86-64 Linux machine. The driver also accepts a Linux container. It
+reuses the existing compiler. The first run checks the dependencies
+of the Rattle example. The TypeSec script checks out the exact Vox
+and Vermod revisions in `target/` and selects the Vox command itself.
+
+```sh
+eval "$(opam env --switch=5.4.0+ox --set-switch)"
+python3 scripts/verify_modules.py --pair rattle-vox
+cat target/vermod-vox/observations.txt
+cat target/vermod-vox/check_rows.rt
+python3 scripts/verify_modules.py --pair both
+```
+
+| Pair | What you write | What the verifier checks |
+| --- | --- | --- |
+| `lean` (default) | Lean functions and laws | LeanOx checks the declarations. slean checks the export. The two generated modules must agree. |
+| `rattle-vox` | Three Rattle functions with contracts, shared AnTT definitions and an OxCaml caller | Rattle proves each contract and a program that checks every emitted row. Vox checks the typed table and the arguments, cases and return values of the search. |
+| `both` | Both sets of sources | Both routes must reproduce the checked-in Rust and OxCaml files and the same 52 observations. |
+
+Only the first pair can refresh the files with `--write`. The
+AnTT-only path never runs Lean. [The additional law](https://github.com/querygraph/vermod/blob/9484a5e5cf72d64d06bd55fc7036d9dcd5ccc104/antt/memory/Law.antt)
+compares the typed table with the same three definitions used in
+the Rattle contracts. Look in `target/vermod-vox/report.json` for the
+input hashes, both kernels and 82 named claims, including that law.
+
+In [the client](../oxcaml/vox/recall.ml), `disclosure within false`
+means a text match above clearance must be suppressed. Changing the
+second argument to `true` produces a redaction instead. Both branches
+discard the ID, so a test of the returned list alone misses this bug.
+Vox checks the action as well as the list.
+
+The order theorem starts with a fixed ranking and truthful, frozen
+facts. It preserves repeated IDs and ignores inserted invisible rows
+before applying the limit. The store, conversion of metadata, clocks,
+authority, compiler and runtime remain trusted. The proof excludes
+logs, timing and changes in the relative order of visible records.
+The [running vault](../oxcaml/README.md#a-parallel-memory-search-with-vox)
+rechecks each selected occurrence before releasing it. That protects
+against an invalid hit. Completeness also depends on the store
+supplying every candidate.
 
 ## Run the checks
 
