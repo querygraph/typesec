@@ -12,8 +12,14 @@ module VT = Vault_types
 type plain
 type transactional
 
+(* Like the store, the selector is configured by the owner of the data.
+   It may propose IDs in rank order. Only the vault can release a hit. *)
+type content_search =
+  Visibility.t -> Record.stored list -> ceiling:Label.t -> limit:int -> Space.id list
+
 type 'k t = {
   store : Store.t;
+  content_search : content_search option;
   commit : Prepared.commit_store option; (* [Some] exactly for [transactional] *)
   engine : Policy.engine option;
   index : Index.t option;
@@ -25,9 +31,11 @@ type 'k t = {
 type 'p cap = ('p, Space.resource) Capability.t
 
 let with_store store commit =
-  { store; commit; engine = None; index = None; index_outbox = None; cognition_authority = None; governed_source_verifier = None }
+  { store; commit; content_search = None; engine = None; index = None; index_outbox = None;
+    cognition_authority = None; governed_source_verifier = None }
 
 let create (store : Store.t) : plain t = with_store store None
+let create_with_content_search search store = { (create store) with content_search = Some search }
 let create_transactional (cs : Prepared.commit_store) : transactional t = with_store cs.base (Some cs)
 let with_policy engine v = { v with engine = Some engine }
 let with_index index v = { v with index = Some index }
@@ -194,8 +202,17 @@ let recall_at v space (cap : Perm.read cap) (q : VT.recall_query) (ctx : Policy.
     Visibility.create ~space_id:(Space.resource_id space) ~purpose:ctx.purpose
       ~valid_at:(Option.value q.valid_at ~default:now) ~retention_at:now ~include_quarantined:q.include_quarantined
   in
-  let above = if q.text_contains <> None || q.entity <> None then Visibility.Suppress else Visibility.Report in
-  let result = Visibility.split_visible records vis ceiling q.limit above in
+  let content = q.text_contains <> None || q.entity <> None in
+  let* result =
+    match content, v.content_search with
+    | true, Some select ->
+        let limit = max 0 (Option.value q.limit ~default:max_int) in
+        let ids = select vis records ~ceiling ~limit in
+        Visibility.checked_hits records vis ceiling limit ids
+    | _ ->
+        let above = if content then Visibility.Suppress else Visibility.Report in
+        Ok (Visibility.split_visible records vis ceiling q.limit above)
+  in
   read_audit "memory:read" cap space ("ceiling=" ^ Label.name ceiling) result;
   Ok result
 

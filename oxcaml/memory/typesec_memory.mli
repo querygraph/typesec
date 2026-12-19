@@ -579,6 +579,16 @@ module Vault : sig
   type 'p cap = ('p, Space.resource) Capability.t
 
   val create : Store.t -> plain t
+
+  val create_with_content_search :
+    (Visibility.t -> Record.stored list -> ceiling:Label.t -> limit:int -> Space.id list) ->
+    Store.t -> plain t
+  (** For trusted store implementations. After authorization, text and entity
+      searches pass all ranked candidates to this selector. It must return
+      the first visible IDs in order, respecting multiplicity and the limit.
+      The vault checks every proposed hit in the same snapshot. Completeness
+      depends on the store and selector. Listings still use the report path. *)
+
   val create_transactional : Cognition.commit_store -> transactional t
   val with_policy : Policy.engine -> 'k t -> 'k t
   val with_index : Index.t -> 'k t -> 'k t

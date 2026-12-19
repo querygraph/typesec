@@ -52,11 +52,20 @@ TYPESEC_VOX=1 dune runtest examples/vox_memory vox/test
 The [agent](examples/vox_memory/vox_memory.ml) asks the real vault
 for a listing, then for the first matching item. A listing can
 report one redaction. A text query must hide even the existence
-of that match. The trusted store captures the same ranked candidates
-that the vault will filter. [Typesec_vox](vox/typesec_vox.mli)
-freezes the metadata and returns IDs. The example compares the
-first result with the vault. Capability checks and auditing remain
-with the vault.
+of that match. To use the same path when creating a vault, write
+
+```ocaml
+let vault =
+  Typesec_vox.create_vault ~jobs:4 ~grain:512 store
+  |> Typesec_memory.Vault.with_policy engine
+```
+
+Call `Vault.recall` as usual. After authorization, the vault hands
+the text or entity ranking to [Typesec_vox](vox/typesec_vox.mli).
+The workers select IDs using frozen metadata. The vault checks each
+occurrence again before releasing any contents and auditing the read.
+A listing still follows the redaction rules. The example compares
+every response with a vault that selects records sequentially.
 No prover, container or language model is needed to run the example.
 
 ## Crate map

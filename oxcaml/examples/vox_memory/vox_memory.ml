@@ -1,6 +1,5 @@
-(* A trusted in-memory store records one authorized, ranked candidate
-   list for the demonstration. The public caller sees only the vault's
-   reply. Do not return the captured records through an agent tool. *)
+(* The store supplies the ranking, Vox selects the visible IDs and the
+   vault returns the corresponding records after checking each one. *)
 open Typesec
 open Typesec_memory
 
@@ -38,67 +37,62 @@ let () =
     (Result.is_error (Capability.mint Perm.write engine ~subject:"agent:reader" ~resource ()));
   print_endline "Reader write denied";
   let store, _ = Store.in_memory () in
-  let latest = ref None in
-  let query q =
-    let result = store.query q in
-    Result.iter (fun rows -> latest := Some (q, rows)) result;
-    result
+  let queries = ref 0 and reads = ref 0 in
+  let query (q : Store.query) =
+    incr queries;
+    require "limit reached storage before disclosure" (q.limit = None);
+    store.query q
   in
-  let vault = Vault.create { store with query } |> Vault.with_policy engine in
+  let store = { store with query } in
+  Vault.add_audit_sink (fun event -> if event.action = "memory:read" then incr reads);
+  let serial = Vault.create store |> Vault.with_policy engine in
+  let parallel ?pool ~jobs ~grain () =
+    Typesec_vox.create_vault ?pool ~jobs ~grain store |> Vault.with_policy engine
+  in
+  let vault = parallel ~jobs:2 ~grain:1 () in
   let ctx = Policy.empty_context in
   let elsewhere = Space.create "user:bob" "profile" in
   require "wrong-space read reached the store"
-    (Result.is_error (Vault.recall vault elsewhere read Recall.all ctx Label.public) && !latest = None);
+    (Result.is_error (Vault.recall vault elsewhere read (Recall.text "Espresso") ctx Label.public)
+     && !queries = 0 && !reads = 0);
   let remember label text =
     let draft = Record.draft Space.Profile (Record.text text) Record.Operator in
     ok (Vault.remember vault space write (Record.with_label label draft))
   in
   let c = remember Label.Public "C. Espresso roast" in
   let b = remember Label.Public "B. Espresso beans" in
-  let content () =
-    latest := None;
-    let request = { (Recall.text "Espresso") with limit = Some 1 } in
-    let result = ok (Vault.recall vault space read request ctx Label.public) in
-    let q, rows = Option.get !latest in
-    require "vault cut off candidates or disclosed a stub"
-      (q.limit = None && result.redacted = [] && ids result = [b]);
-    (* No retention deadlines in this fixture. Freeze the vault's
-       actual query time for both clocks. *)
-    let at = Option.get q.valid_at in
-    let visibility =
-      Visibility.create ~space_id:resource ~purpose:ctx.purpose ~valid_at:at ~retention_at:at
-        ~include_quarantined:q.include_quarantined
+  let recall backend request clearance =
+    let events = !reads in
+    let result = ok (Vault.recall backend space read request ctx clearance) in
+    require "a successful read needs one audit event" (!reads = events + 1);
+    result
+  in
+  let exercise first =
+    let check backend ceiling limit expected =
+      let request = { (Recall.text "Espresso") with limit } in
+      let answer = recall backend request ceiling in
+      require "wrong visible prefix or leaked stub"
+        (ids answer = expected && answer.redacted = []);
+      require "serial and parallel vaults disagree" (answer = recall serial request ceiling)
     in
-    (rows, Typesec_vox.freeze visibility rows)
+    let compare backend =
+      List.iter (fun (limit, expected) -> check backend Label.public limit expected)
+        [Some 0, []; Some 1, [b]; Some 2, [b; c]; Some 4, [b; c]; None, [b; c]];
+      check backend Label.internal (Some 1) [first]
+    in
+    compare (parallel ~jobs:1 ~grain:1 ());
+    compare vault;
+    Aurox.Parallel.with_pool (fun pool ->
+        compare (parallel ~pool ~jobs:2 ~grain:2 ());
+        compare (parallel ~pool ~jobs:3 ~grain:1 ()))
   in
-  let before, plain = content () in
+  exercise b;
   let a = remember Label.Internal "A. Espresso preference" in
-  let direct = ok (Vault.recall vault space read Recall.all ctx Label.public) in
-  require "direct lookup should account for the hidden record"
-    (ids direct = [b; c] && List.map (fun r -> r.Recall.r_id) direct.redacted = [a]);
+  let listing = recall vault Recall.all Label.public in
+  require "the listing must account for the hidden record"
+    (ids listing = [b; c] && List.map (fun r -> r.Recall.r_id) listing.redacted = [a]);
   print_endline "Public listing returned B, C and one redacted stub";
-  let after, ranked = content () in
-  require "unexpected store order"
-    (List.map Record.id before = [b; c] && List.map Record.id after = [a; b; c]);
-  let request = { (Recall.text "Espresso") with limit = Some 1 } in
-  let internal = ok (Vault.recall vault space read request ctx Label.internal) in
-  require "internal vault search" (ids internal = [a] && internal.redacted = []);
-  let exercise ?pool ~jobs ~grain () =
-    let search ~limit ~ceiling rows = Typesec_vox.search ?pool ~jobs ~grain ~limit ~ceiling rows in
-    List.iter (fun (limit, expected) ->
-        List.iter (fun rows ->
-            require "hidden match changed the public prefix"
-              (search ~limit ~ceiling:Label.public rows = expected))
-          [plain; ranked])
-      [0, []; 1, [b]; 2, [b; c]; 4, [b; c]];
-    require "wrong first match at internal clearance"
-      (search ~limit:1 ~ceiling:Label.internal ranked = ids internal)
-  in
-  exercise ~jobs:1 ~grain:1 ();
-  exercise ~jobs:2 ~grain:1 ();
-  Aurox.Parallel.with_pool (fun pool ->
-      exercise ~pool ~jobs:2 ~grain:2 ();
-      exercise ~pool ~jobs:3 ~grain:1 ());
+  exercise a;
   print_endline "Public text search returned B, with or without A";
   print_endline "Internal text search returned A";
   print_endline "Inline, fresh and pooled searches agree"

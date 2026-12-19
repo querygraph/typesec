@@ -52,6 +52,25 @@ let check v r : (unit, rejection) result =
    record match?". *)
 type above = Report | Suppress
 
+(* Resolve IDs only in the original snapshot, in order. A store can repeat
+   an ID, so consume a separate visible occurrence for every proposed hit.
+   Check the same facts and clearance before touching the payload. *)
+let checked_hits records v ceiling limit ids =
+  let invalid = Error (Error.Store (Backend "invalid content search result")) in
+  let rec take acc left rows = function
+    | [] -> Ok (List.rev acc, [])
+    | _ when left = 0 -> invalid
+    | id :: rest as wanted ->
+        match rows with
+        | [] -> invalid
+        | (r : Record.stored) :: tail ->
+            if r.id = id && check v r = Ok ()
+               && Verified.disclosure (Label.le r.label ceiling) false = Reveal then
+              take (Vault_types.recalled_of_record r :: acc) (left - 1) tail rest
+            else take acc left tail wanted
+  in
+  take [] limit records ids
+
 let split_visible records v ceiling limit above : Vault_types.recalled list * Vault_types.redacted list =
   let eligible =
     List.filter_map

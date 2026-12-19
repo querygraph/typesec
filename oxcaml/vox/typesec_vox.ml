@@ -17,6 +17,15 @@ let freeze visibility records =
   in
   Iarray.of_list (List.map row records)
 
+let select ?pool ~jobs ~grain ~limit ~ceiling rows =
+  Recall.search ?pool ~jobs ~grain ~limit ~ceiling:(level ceiling) rows
+
 let search ?pool ~jobs ~grain ~limit ~ceiling rows =
-  let ceiling = level (Memory.Label.ceiling ceiling) in
-  Recall.search ?pool ~jobs ~grain ~limit ~ceiling rows
+  select ?pool ~jobs ~grain ~limit ~ceiling:(Memory.Label.ceiling ceiling) rows
+
+let create_vault ?pool ~jobs ~grain store =
+  if jobs <= 0 || grain <= 0 then invalid_arg "Typesec_vox.create_vault";
+  let content visibility records ~ceiling ~limit =
+    select ?pool ~jobs ~grain ~limit ~ceiling (freeze visibility records)
+  in
+  Memory.Vault.create_with_content_search content store

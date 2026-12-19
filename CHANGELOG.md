@@ -7,6 +7,12 @@ by release version, then by the date the logical change landed.
 
 ### 2026-12-19
 
+- Add `Typesec_vox.create_vault` for live text and entity queries.
+  The vault checks authority before reading the ranking and rechecks
+  each selected occurrence before releasing any content. Compare
+  the complete reply with sequential selection and reject malformed
+  results from a test selector.
+
 - Check the same 52 memory decisions with Vermod’s slean and LeanOx
   pair, its new Rattle and Vox pair, or both. The AnTT path checks the
   real search caller and never invokes Lean.
