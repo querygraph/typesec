@@ -43,6 +43,11 @@ package validation. Keep title-specific assembly, diagrams, EPUB repair,
 special formats, and validators in source-owned hooks declared by that config.
 A build never publishes or copies artifacts to the public library.
 
+The PDF and EPUB start with the same image cover followed by the
+publisher, version and full source commit. The EPUB hook uses First
+Pair’s imprint tool with the Kindle catalog title to keep the
+versioned metadata and the original SVG image wrapper together.
+
 ## FirstPair Deployment
 
 Always inspect a non-writing publisher plan before any public action:

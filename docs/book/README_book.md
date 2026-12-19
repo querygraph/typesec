@@ -41,10 +41,12 @@ Stable metadata lives in `docs/book/metadata.yaml`. The visible title remains
 creator must be exactly `Alexy Khrabrov` and the publisher must be
 `First Pair Press`.
 
-`docs/book/fix_epub_layout.sh` orders the EPUB spine as image cover, visible
-navigation/TOC, then manuscript. `docs/book/check_epub_metadata.sh` validates
-that order, the metadata, the 1024x1536 cover wrapper, and byte identity between
-the packaged cover and `cover/typesec-cover.png` before MOBI generation.
+`docs/book/fix_epub_layout.sh` sets the Kindle title and navigation.
+The shared First Pair imprint tool then adds a publication page after
+the image cover and before navigation. It uses the Kindle title and
+keeps the original 1024×1536 SVG wrapper. The validators check that
+order, the version, the full source commit and an exact match between
+the embedded image and `cover/typesec-cover.png`.
 
 ## Output
 

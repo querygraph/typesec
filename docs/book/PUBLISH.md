@@ -102,7 +102,7 @@ art; `cover/make-cover.py` owns the exact white-on-dark title, subtitle,
 `ALEXY KHRABROV` author line, and First Pair Press seal.
 
 After merging, the PDF should have an image-only, unnumbered cover on page 1
-and the numbered Contents page on page 2. The EPUB validator requires the
+and publication information on page 2. The EPUB validator requires the
 packaged cover bytes to match `cover/typesec-cover.png` exactly.
 
 Keep code blocks compact in EPUB and MOBI through `docs/book/epub.css`. Pandoc's
@@ -156,10 +156,13 @@ Use that app-bundle path unless the application bundle changes.
 
 ## EPUB Layout Fix
 
-`docs/book/fix_epub_layout.sh` rewrites the generated EPUB so that:
+The layout hook sets the Kindle name. First Pair then inserts the
+publication page using that same name and the existing SVG cover.
 
 - Pandoc's image-cover XHTML is first in the spine.
-- The navigation document follows it and is marked `linear="no"`.
+- Publication information follows with the version, full source commit
+  and publisher address. Both pages participate in linear reading.
+- The navigation document follows and is marked `linear="no"`.
 - The first manuscript chapter follows the navigation document.
 - OPF `dc:title` and title-sort metadata are set to the Kindle/catalog title.
 
@@ -185,7 +188,7 @@ The validator rejects:
 - Missing title-sort metadata.
 - Fallback `UNTITLED` or `Unknown` metadata.
 - Navigation or NCX titles that do not say `Typesec`.
-- A spine that does not put the image cover before the nav item.
+- A spine missing the image cover or the following publication page.
 - A generated empty `title_page.xhtml`.
 - Missing cover metadata, the wrong 1024x1536 SVG wrapper, or packaged cover
   bytes that differ from `cover/typesec-cover.png`.
@@ -205,8 +208,8 @@ pdftotext -f 1 -l 1 docs/book/dist/typesec.pdf -
 pdftotext -f 2 -l 2 docs/book/dist/typesec.pdf -
 ```
 
-Expected result: page 1 has a raster image and no extractable page number;
-page 2 contains Contents and body numbering starts at `1`. For visual QA,
+Page 1 has a raster image and no extractable page number. Page 2 shows
+the title, publisher, version and full source commit. For visual QA,
 rasterize page 1 with `pdftoppm` and inspect the resulting PNG.
 
 Check the versioned EPUB link:

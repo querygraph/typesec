@@ -86,7 +86,7 @@ require_pattern '<dc:date[^>]*>[0-9]{4}-[0-9]{2}-[0-9]{2}</dc:date>' "$opf" "mis
 require_pattern '<meta[^>]+property="dcterms:modified"' "$opf" "missing dcterms:modified"
 require_pattern '<meta name="cover" content="[^"]+" />' "$opf" "missing cover metadata"
 require_pattern '<item properties="cover-image"[^>]*href="media/[^"]+"' "$opf" "missing cover-image manifest item"
-require_pattern '<spine toc="ncx">[[:space:]]*<itemref idref="cover_xhtml" />[[:space:]]*<itemref idref="nav" linear="no" />[[:space:]]*<itemref idref="ch001_xhtml" />' "$opf_flat" "image cover is not first in the reading spine"
+require_pattern '<spine toc="ncx">[[:space:]]*<itemref idref="cover_xhtml" linear="yes" />[[:space:]]*<itemref idref="firstpair-imprint" linear="yes" />[[:space:]]*<itemref idref="nav" linear="no" />[[:space:]]*<itemref idref="ch001_xhtml" />' "$opf_flat" "expected cover, publication information, navigation and first chapter"
 require_pattern '<docTitle>[[:space:]]*<text>Typesec</text>[[:space:]]*</docTitle>' "$toc_flat" "NCX title is not Typesec"
 require_pattern '<title>Typesec</title>' "$nav" "nav document title is not Typesec"
 require_pattern '<h1[^>]*>Typesec</h1>' "$nav" "nav table-of-contents heading is not Typesec"

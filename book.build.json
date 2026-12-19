@@ -44,9 +44,13 @@
   },
   "hooks": {
     "prepare": "python3 docs/book/check_vox.py && mkdir -p \"${tmpDir}/diagrams\"",
-    "postEpub": "docs/book/fix_epub_layout.sh \"${epub}\" \"${kindleName}\""
+    "postEpub": [
+      "docs/book/fix_epub_layout.sh \"${epub}\" \"${kindleName}\"",
+      "python3 \"${firstpairRoot}/publishing/scripts/epub_frontmatter.py\" add \"${epub}\" --title \"${kindleName}\" --subtitle \"${subtitle}\" --author \"${author}\" --date \"${builtDate}\" --version \"${versionStamp}\" --commit \"${sourceCommitFull}\" --stem \"${stem}\""
+    ]
   },
   "validators": [
-    "docs/book/check_epub_metadata.sh \"${distDir}/${stem}.epub\" \"${kindleName}\""
+    "docs/book/check_epub_metadata.sh \"${distDir}/${stem}.epub\" \"${kindleName}\"",
+    "python3 \"${firstpairRoot}/publishing/scripts/epub_frontmatter.py\" verify \"${distDir}/${stem}.epub\" --date \"${builtDate}\" --version \"${versionStamp}\" --commit \"${sourceCommitFull}\""
   ]
 }

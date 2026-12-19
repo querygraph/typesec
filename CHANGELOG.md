@@ -9,6 +9,10 @@ by release version, then by the date the logical change landed.
 
 ### 2026-12-19
 
+- Put the publisher, version and full source commit immediately after
+  the cover in the EPUB as well as the PDF. Check both pages in the
+  shared book build and preserve the versioned Kindle title.
+
 - Include the 1.1.0 manual in PDF, EPUB, MOBI and web editions with
   a chapter on the hidden espresso match and the Vox vault.
 
