@@ -1,0 +1,38 @@
+opam-version: "2.0"
+synopsis: "Capability-based authorization and typed agent memory for OxCaml"
+description: """
+TypeSec provides policy checks, typed clearances, tool-call guards and
+a memory vault. The package includes the typesec CLI and OCaml libraries.
+Install aurox 0.3.0 before building to include the typesec.vox selector.
+Use an OxCaml switch with the OxCaml opam overlay enabled.
+"""
+maintainer: "Alexy Khrabrov <deliverable@gmail.com>"
+authors: "TypeSec contributors"
+license: "MIT OR Apache-2.0"
+homepage: "https://github.com/querygraph/typesec"
+doc: "https://github.com/querygraph/typesec/blob/v1.1.0/oxcaml/README.md"
+bug-reports: "https://github.com/querygraph/typesec/issues"
+dev-repo: "git+https://github.com/querygraph/typesec.git"
+depends: [
+  "ocaml" {>= "5.4"}
+  "oxcaml" {>= "archived"}
+  "dune" {>= "3.22"}
+  "re"
+  "zarith"
+  "ppxlib"
+  "conf-libcurl"
+]
+depopts: [ "aurox" ]
+conflicts: [ "aurox" {< "0.3.0"} ]
+build: [
+  ["dune" "build" "-p" name "-j" jobs]
+  ["dune" "runtest" "-p" name "-j" jobs "memory/test/whitebox_core"] {with-test}
+]
+x-maintenance-intent: ["(latest)"]
+url {
+  src: "https://github.com/querygraph/typesec/releases/download/v1.1.0/typesec-1.1.0-oxcaml.tar.gz"
+  checksum: [
+    "sha256=98bf78ac5653166a910d0d496c23e19c994f888a7b3b40d22e661bbf3918e9ab"
+    "sha512=7e5d9dc5a43f47308234806718f0599b36cb6d5a1cc33418d63973d78e9086ccb73d026fac3deb312d5ddf0204ed97a22ea476e6f42095e182f2e6c89902d012"
+  ]
+}
