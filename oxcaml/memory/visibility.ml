@@ -22,12 +22,23 @@ let create ~space_id ~purpose ~valid_at ~retention_at ~include_quarantined =
   let purpose = match purpose with Some p when Typesec.Utf8.trim p <> "" -> Some p | _ -> None in
   { space_id; purpose; valid_at; retention_at; include_quarantined }
 
-let check v (r : Record.stored) : (unit, rejection) result =
+(* Freeze one decision before sharing it with workers. The vault and
+   the optional Vox adapter must agree on time, purpose and scope. *)
+type facts = { inside : bool; unrestricted : bool; valid : bool; expired : bool; allowed : bool }
+
+let with_facts v (r : Record.stored) decide =
   let allowed =
     r.purposes = [] || match v.purpose with Some p -> List.mem p r.purposes | None -> false
   in
-  match Verified.verdict (r.space_id = v.space_id) (not r.quarantined || v.include_quarantined)
-          (Record.is_valid_at r v.valid_at) (Record.is_expired_at r v.retention_at) allowed with
+  decide (r.space_id = v.space_id) (not r.quarantined || v.include_quarantined)
+    (Record.is_valid_at r v.valid_at) (Record.is_expired_at r v.retention_at) allowed
+
+let facts v r =
+  with_facts v r (fun inside unrestricted valid expired allowed ->
+      { inside; unrestricted; valid; expired; allowed })
+
+let check v r : (unit, rejection) result =
+  match with_facts v r Verified.verdict with
   | Outside -> Error Outside_space
   | Quarantined -> Error Quarantined
   | Invalid -> Error Not_valid

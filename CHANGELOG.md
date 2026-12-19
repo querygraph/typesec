@@ -5,6 +5,13 @@ by release version, then by the date the logical change landed.
 
 ## Unreleased
 
+### 2026-12-19
+
+- Add the optional `typesec.vox` OxCaml library for ordered content
+  search and a memory-agent demo. Freeze the same five eligibility
+  facts used by the vault. Check the visible prefix with and without
+  a higher-ranked secret match.
+
 ### 2026-12-16
 
 - Compare TypeSec 1.0.0 with WorkOS and Arcade.dev in `POSITION.md`,

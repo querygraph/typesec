@@ -228,6 +228,18 @@ module Error : sig
   (** What the Python binding raises as [PermissionError]. *)
 end
 
+module Visibility : sig
+  (** Metadata used by trusted stores to prepare a stable ranking. Only the
+      vault checks the caller's capability and policy. *)
+  type t
+  type facts = { inside : bool; unrestricted : bool; valid : bool; expired : bool; allowed : bool }
+
+  val create :
+    space_id:string -> purpose:string option -> valid_at:Time.t -> retention_at:Time.t ->
+    include_quarantined:bool -> t
+  val facts : t -> Record.stored -> facts
+end
+
 module Store : sig
   type query = {
     space_id : string option;

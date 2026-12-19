@@ -1,0 +1,8 @@
+(copy_files ../memory/verified.ml)
+
+(library
+ (name typesec_vox)
+ (public_name typesec.vox)
+ (optional)
+ (libraries typesec.memory aurox)
+ (private_modules verified recall))

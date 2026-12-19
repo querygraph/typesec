@@ -1,0 +1,4 @@
+(test
+ (name snapshot)
+ (enabled_if (= %{env:TYPESEC_VOX=0} 1))
+ (libraries typesec typesec.memory typesec.vox aurox))

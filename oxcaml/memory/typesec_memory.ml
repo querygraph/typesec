@@ -14,6 +14,7 @@ module Record = struct
 end
 
 module Error = Error
+module Visibility = Visibility
 module Store = Store
 module Graph_store = Graph_store
 module Index = Index

@@ -37,6 +37,28 @@ The only libraries used are the switch's stdlib, `unix`, `threads`, `re`,
 `zarith` and `ppxlib`, plus the system libcurl. Crypto, JSON, YAML and
 HTTP serving are implemented here.
 
+## A parallel memory search with Vox
+
+Install `aurox` 0.3.0 in the same switch following
+[the Vox Guide](https://firstpair.org/read/vox/). The optional
+`typesec.vox` library is available when Dune finds `aurox`.
+From this directory run
+
+```sh
+TYPESEC_VOX=1 dune exec examples/vox_memory/vox_memory.exe
+TYPESEC_VOX=1 dune runtest examples/vox_memory vox/test
+```
+
+The [agent](examples/vox_memory/vox_memory.ml) asks the real vault
+for a listing, then for the first matching item. A listing can
+report one redaction. A text query must hide even the existence
+of that match. The trusted store captures the same ranked candidates
+that the vault will filter. [Typesec_vox](vox/typesec_vox.mli)
+freezes the metadata and returns IDs. The example compares the
+first result with the vault. Capability checks and auditing remain
+with the vault.
+No prover, container or language model is needed to run the example.
+
 ## Crate map
 
 | Rust crate | OxCaml | Notes |

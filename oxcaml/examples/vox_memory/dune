@@ -1,0 +1,9 @@
+(executable
+ (name vox_memory)
+ (enabled_if (= %{env:TYPESEC_VOX=0} 1))
+ (libraries typesec typesec.memory typesec.vox aurox))
+
+(rule
+ (alias runtest)
+ (enabled_if (= %{env:TYPESEC_VOX=0} 1))
+ (action (run ./vox_memory.exe)))
