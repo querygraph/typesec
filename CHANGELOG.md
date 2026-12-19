@@ -9,6 +9,10 @@ by release version, then by the date the logical change landed.
 
 ### 2026-12-19
 
+- Keep the OxCaml build and the opam test step on the same release
+  profile. A client linking the installed vault and core libraries
+  after `--with-test` now gets matching native objects.
+
 - Release the Rust workspace, OxCaml package and Python bindings as
   1.1.0. The manual walks through a real vault read and both proof
   routes. The book build checks the search source and demo transcript.
