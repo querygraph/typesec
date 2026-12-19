@@ -9,6 +9,10 @@ by release version, then by the date the logical change landed.
 
 ### 2026-12-19
 
+- Have the Vox agent request the hidden note by ID. Check its redacted
+  stub against the listing, suppress it from text matches and require
+  the right audit event on each path.
+
 - Use the same single author name in the book metadata, title page
   and Kindle entry.
 

@@ -1667,6 +1667,12 @@ Internal text search returned A
 Inline, fresh and pooled searches agree
 ```
 
+Ask for A by ID. The agent calls `Vault.recall_ids_at` with just
+that ID and checks that a public reader gets the same stub as in
+the listing. Now search for *Espresso*. Even a stub for A would
+give away a word in the note. The public answer starts with B
+and contains no stub.
+
 Each successful read must emit one audit event. A read in Bob’s
 space with the capability for Alice must fail before the store
 sees a query. The agent checks both conditions. It compares the

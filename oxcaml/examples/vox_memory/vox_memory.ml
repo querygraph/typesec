@@ -37,14 +37,17 @@ let () =
     (Result.is_error (Capability.mint Perm.write engine ~subject:"agent:reader" ~resource ()));
   print_endline "Reader write denied";
   let store, _ = Store.in_memory () in
-  let queries = ref 0 and reads = ref 0 in
+  let queries = ref 0 and reads = ref [] in
   let query (q : Store.query) =
     incr queries;
     require "limit reached storage before disclosure" (q.limit = None);
     store.query q
   in
   let store = { store with query } in
-  Vault.add_audit_sink (fun event -> if event.action = "memory:read" then incr reads);
+  Vault.add_audit_sink (fun event ->
+      match event.action with
+      | "memory:read" | "memory:read_candidates" -> reads := event.action :: !reads
+      | _ -> ());
   let serial = Vault.create store |> Vault.with_policy engine in
   let parallel ?pool ~jobs ~grain () =
     Typesec_vox.create_vault ?pool ~jobs ~grain store |> Vault.with_policy engine
@@ -54,18 +57,21 @@ let () =
   let elsewhere = Space.create "user:bob" "profile" in
   require "wrong-space read reached the store"
     (Result.is_error (Vault.recall vault elsewhere read (Recall.text "Espresso") ctx Label.public)
-     && !queries = 0 && !reads = 0);
+     && !queries = 0 && !reads = []);
   let remember label text =
     let draft = Record.draft Space.Profile (Record.text text) Record.Operator in
     ok (Vault.remember vault space write (Record.with_label label draft))
   in
   let c = remember Label.Public "C. Espresso roast" in
   let b = remember Label.Public "B. Espresso beans" in
-  let recall backend request clearance =
-    let events = !reads in
-    let result = ok (Vault.recall backend space read request ctx clearance) in
-    require "a successful read needs one audit event" (!reads = events + 1);
+  let audited action run =
+    reads := [];
+    let result = ok (run ()) in
+    require "expected one audit event for this read" (!reads = [action]);
     result
+  in
+  let recall backend request clearance =
+    audited "memory:read" (fun () -> Vault.recall backend space read request ctx clearance)
   in
   let exercise first =
     let check backend ceiling limit expected =
@@ -92,6 +98,12 @@ let () =
   require "the listing must account for the hidden record"
     (ids listing = [b; c] && List.map (fun r -> r.Recall.r_id) listing.redacted = [a]);
   print_endline "Public listing returned B, C and one redacted stub";
+  (* Knowing A's ID permits a stub. Searching for a word must hide even the match. *)
+  let hits, stubs =
+    audited "memory:read_candidates" (fun () ->
+        Vault.recall_ids_at vault space read [a] (Time.now ()) Label.Public ctx)
+  in
+  require "a public lookup of A must return only its stub" (hits = [] && stubs = listing.redacted);
   exercise a;
   print_endline "Public text search returned B, with or without A";
   print_endline "Internal text search returned A";
