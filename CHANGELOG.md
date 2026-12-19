@@ -5,7 +5,16 @@ by release version, then by the date the logical change landed.
 
 ## Unreleased
 
+## 1.1.0 — Cannaregio
+
 ### 2026-12-19
+
+- Release the Rust workspace, OxCaml package and Python bindings as
+  1.1.0. The manual walks through a real vault read and both proof
+  routes. The book build checks the search source and demo transcript.
+- Keep the TypeSec-only release independent of the existing stale
+  dependency pins in Marciana, LakeCat, Pinax and QueryGraph. See
+  [the release record](RELEASES.md#cannaregio-dependency-check).
 
 - Add `Typesec_vox.create_vault` for live text and entity queries.
   The vault checks authority before reading the ranking and rechecks
@@ -20,7 +29,7 @@ by release version, then by the date the logical change landed.
 - Add the optional `typesec.vox` OxCaml library for ordered content
   search and a memory-agent demo. Freeze the same five eligibility
   facts used by the vault. Check the visible prefix with and without
-  a higher-ranked secret match.
+  a higher-ranked internal match.
 
 ### 2026-12-16
 

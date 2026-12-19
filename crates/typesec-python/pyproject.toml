@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "typesec"
-version = "1.0.0"
+version = "1.1.0"
 description = "Type-level security for AI agents: policy-gated tool calls for OpenAI, Anthropic, LangChain, Pydantic AI, and MCP"
 readme = "README.md"
 requires-python = ">=3.10"

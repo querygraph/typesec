@@ -22,6 +22,13 @@ only together with the corresponding entry in
 
 ## Unified Build
 
+The Vox chapter follows an actual vault read. Before releasing the
+manual, install the matching `aurox` library, run both [agents](oxcaml/README.md#a-parallel-memory-search-with-vox)
+and compare the two [Vermod paths](docs/formal-verification.md#rattle-and-vox-on-the-same-files)
+with `python3 scripts/verify_modules.py --pair both`. The builder
+checks the printed decision, search and five-line transcript against
+their sources. Building the book itself needs no prover.
+
 From the source repository root:
 
 ```sh

@@ -8,13 +8,13 @@ the native layer behind the Python package:
 - Only `typesec._native` changed. It is now a `ctypes` binding to
   `typesec_native.so` built here, in place of the PyO3 extension.
 
-## Install Spinoza
+## Install Cannaregio
 
 In an OxCaml switch with the OxCaml overlay enabled, run
 
 ```sh
 opam repository add typesec-releases git+https://github.com/querygraph/typesec.git#opam
-opam install typesec.1.0.0
+opam install typesec.1.1.0
 typesec --version
 ```
 
@@ -33,7 +33,7 @@ opam exec --switch 5.4.0+ox -- dune test    # all suites, golden replays, compil
 pip install crates/typesec-python            # wheel carrying the .so (from the repo root)
 ```
 
-The only libraries used are the switch's stdlib, `unix`, `threads`, `re`,
+The base libraries use the switch's stdlib, `unix`, `threads`, `re`,
 `zarith` and `ppxlib`, plus the system libcurl. Crypto, JSON, YAML and
 HTTP serving are implemented here.
 
@@ -41,7 +41,9 @@ HTTP serving are implemented here.
 
 Install `aurox` 0.3.0 in the same switch following
 [the Vox Guide](https://firstpair.org/read/vox/). The optional
-`typesec.vox` library is available when Dune finds `aurox`.
+`typesec.vox` library is available when Dune finds `aurox` at build
+time. Install the latter first. For an existing opam installation
+run `opam reinstall typesec.1.1.0` after installing `aurox`.
 From this directory run
 
 ```sh

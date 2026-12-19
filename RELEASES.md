@@ -1,12 +1,13 @@
 # Typesec releases
 
-TypeSec entered the 1.x series with Spinoza. The 0.x releases used
-Venetian landmarks in list order. Spinoza leaves Cannaregio available.
+TypeSec entered the 1.x series with Spinoza. Cannaregio resumes the
+Venetian landmarks in list order.
 
 ## Release log
 
 | Version | Codename | Notes |
 |---|---|---|
+| 1.1.0 | Cannaregio | Optional Vox selection inside the OxCaml vault, a working memory agent and the Rattle and Vox pair in Vermod. The two proof routes agree on the same 52 decisions. |
 | 1.0.0 | Spinoza | OxCaml libraries and CLI, Python bindings to the OxCaml runtime, shared Verified Modules for label and visibility decisions, Rust 1.100.1 and Grust 0.24.1. |
 | 0.14.0 | Dorsoduro | The alignment release: tracks Grust 0.13.0 (Prawn) from crates.io only (no sibling path dependencies), plus the post-Lido performance work (accelerated SHA-256, pruned replay claims, one-pass cognition identity, keyword-indexed selective recall, bounded top-k) and signed, immutable-model-bound semantic decision receipts consumed by LakeCat's Apache Ossie publication path. |
 | 0.13.1 | Arsenale | Patch release of the Marciana cognition and capability-memory APIs, aligned with Grust 0.12.1 and published for registry consumers. |
@@ -27,7 +28,7 @@ Names already assigned are struck through.
 5. ~~Lido~~ — assigned to `0.13.0`
 6. ~~Arsenale~~ — assigned to `0.13.1`
 7. ~~Dorsoduro~~ — assigned to `0.14.0`
-8. Cannaregio
+8. ~~Cannaregio~~ — assigned to `1.1.0`
 9. Castello
 10. Giudecca
 11. Zattere
@@ -52,6 +53,16 @@ recognizable and read cleanly as names even to people who've never been.
 and naval powerhouse). *Salute*, *Redentore*, and *Frari* are major churches with
 short, memorable names. *Bovolo* (a famous spiral staircase) and *Miracoli* are
 more obscure but distinctive if you want deeper cuts for internal codenames.
+
+## Cannaregio dependency check
+
+This release has a one-time TypeSec-only exception. The stack check on
+2026-12-19 reported the same stale edges before and after the version
+change. Marciana, LakeCat, Pinax and QueryGraph still refer to older
+TypeSec or Grust versions. The shared matrix is also stale. TypeSec
+continues to use Grust 0.24.1 from the registry. The exception covers
+neither a downstream pin change nor a downstream release. Compatibility
+with those newer sibling versions requires a separate update and test.
 
 ## Cutting a release
 

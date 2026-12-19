@@ -27,7 +27,7 @@ let run () =
   test "version" (fun () ->
       let code, out, _ = captured (fun () -> ignore (parse [ "--version" ])) in
       eq_int "exit" code 0;
-      eq_str "text" out "typesec 1.0.0\n");
+      eq_str "text" out "typesec 1.1.0\n");
   test "check_help_layout" (fun () ->
       let help = Clap.command_help Commands.check in
       check "usage" (contains ~sub:"Usage: typesec check [OPTIONS] --policy <POLICY> --subject <SUBJECT> --action <ACTION> --resource <RESOURCE>" help);

@@ -342,7 +342,7 @@ The root workspace uses Rust 2024. Common dependencies are declared in
 `x25519-dalek`, `chacha20poly1305`, `sha2`, `getrandom`).
 
 Grust is published on crates.io (`grust-graph`, `grust-cypher`, and `grust-sail`
-are at `0.24.1`). Spinoza pins the registry releases only, so a
+are at `0.24.1`). Cannaregio pins the registry releases only, so a
 Typesec checkout builds identically with or without a sibling `../grust`
 working copy, and a Grust checkout in mid-development can never leak into a
 Typesec build:
@@ -1604,6 +1604,210 @@ end-to-end proof, while durable identifiers, replica-safe replay, persistent
 ANN, assertion-level lineage, distributed cognition, and hosted operations
 remain named work with explicit acceptance gates.
 
+# Does a hidden match take a place?
+
+Alice has three notes about espresso. The most recent one records
+a preference that only internal readers may see. The two earlier
+notes are public. A public reader asks for one result.
+
+If we take the newest note and then check its label, the answer
+is empty. Yesterday, before the new note existed, the reader saw
+a perfectly good public answer. What just gave away the existence
+of the private note?
+
+Try a second fix. Return a redacted stub. Now the reader knows that
+the private note contains the word *espresso*. The search itself
+revealed that fact. A listing of the space can acknowledge a record
+without saying which words it matches. A text query needs a stricter
+rule.
+
+## Run the experiment
+
+Use TypeSec 1.1.0 with an OxCaml 5.4.0+ox switch and Dune 3.22 or
+newer. Install the libraries in the
+[OxCaml instructions](https://github.com/querygraph/typesec/blob/v1.1.0/oxcaml/README.md)
+and the `aurox` 0.3.0 package from
+[The Vox Guide](https://firstpair.org/read/vox/). Vox is the name
+of the verifier and its command. The native module is `Aurox`.
+The running agents use an in-memory store. You can run both without
+a language model, proof assistant, network service or container.
+
+From the TypeSec checkout run
+
+```sh
+eval "$(opam env --switch=5.4.0+ox --set-switch)"
+cd oxcaml
+dune exec examples/memory_agent/memory_agent.exe
+export TYPESEC_VOX=1
+dune exec examples/vox_memory/vox_memory.exe
+dune runtest examples/vox_memory vox/test
+```
+
+The first agent exercises the tool router. Try to write as a
+reader. The guard refuses. The keeper writes “Alice prefers
+espresso”. At internal clearance the keeper gets the text back.
+A public listing has zero hits and one redacted entry.
+
+The [second agent](https://github.com/querygraph/typesec/blob/v1.1.0/oxcaml/examples/vox_memory/vox_memory.ml)
+writes C, then B. It searches before and after adding A.
+
+| Rank after insertion | Note | Label |
+| --- | --- | --- |
+| 1 | A. Espresso preference | Internal |
+| 2 | B. Espresso beans | Public |
+| 3 | C. Espresso roast | Public |
+
+You should see these five lines.
+
+```text
+Reader write denied
+Public listing returned B, C and one redacted stub
+Public text search returned B, with or without A
+Internal text search returned A
+Inline, fresh and pooled searches agree
+```
+
+Each successful read must emit one audit event. A read in Bob’s
+space with the capability for Alice must fail before the store
+sees a query. The agent checks both conditions. It compares the
+whole reply from a Vox vault with the ordinary sequential vault
+for limits zero, one, two, four and no limit.
+
+## Put Vox in a vault
+
+Link `typesec`, `typesec.memory`, `typesec.vox` and `aurox`. Create
+the trusted store and policy engine as before. Choose the parallel
+selector when constructing the vault.
+
+```ocaml
+let parallel ?pool ~jobs ~grain () =
+  Typesec_vox.create_vault ?pool ~jobs ~grain store
+  |> Typesec_memory.Vault.with_policy engine
+
+let vault = parallel ~jobs:2 ~grain:1 ()
+```
+
+Call `Vault.recall` with the same space, capability, query, context
+and typed clearance as before. The optional `pool` lets a single
+coordinator reuse workers within `Aurox.Parallel.with_pool`.
+Keep a pooled vault inside that scope. The example uses a tiny
+grain to give several workers a share of three records. Measure
+a useful grain on your own rankings.
+
+The vault checks the capability and policy. For a text or entity
+query, it asks the store for all ranked candidates. It supplies
+the same purpose, space, quarantine setting, validity time and
+retention clock to the selector and the final check. The
+[adapter](https://github.com/querygraph/typesec/blob/v1.1.0/oxcaml/vox/typesec_vox.ml)
+freezes the ID, label and five facts per record. Workers receive
+no note text. They apply the following decision and ordered search.
+
+```ocaml
+let decide ceiling r =
+  match Verified.verdict r.inside r.unrestricted r.valid r.expired r.allowed with
+  | Outside | Quarantined | Invalid | Expired | Denied -> None
+  | Visible ->
+      let within, _ = Verified.labels r.level ceiling in
+      (* Content-selected searches must suppress, even if reporting
+         an above-clearance stub would be legal for a direct lookup. *)
+      match Verified.disclosure within false with
+      | Reveal -> Some r.id
+      | Suppress | Redact -> None
+
+let search ?pool ~jobs ~grain ~limit ~ceiling rows =
+  Aurox.Ordered.filter_map ?pool ~jobs ~grain ~limit (decide ceiling) rows
+```
+
+For A, the five tests pass and `within` is false. The second
+argument to `disclosure` is also false. It means the caller may
+not even report a hidden match. The answer is `Suppress`. For B
+and C the answer is `Reveal`. Ordered selection takes the prefix
+of **visible IDs**. Finishing C first cannot move it ahead of B.
+
+The vault scans the original snapshot in rank order to find each
+proposed ID. It checks eligibility and clearance again before
+releasing that record. A repeated ID requires a separate visible
+occurrence. Asking for a hidden, missing or out-of-order occurrence
+fails the read. A faulty selector could still omit B. We need a
+stronger property than checking each returned hit.
+
+## Who proves the order?
+
+The TypeSec developer writes the OxCaml decision above. Vox reads
+the typed matches, actual arguments and branches from a native
+build. It writes their representation and routine cases in AnTT.
+The library author has already proved how range collection restores
+rank order. The client proof connects this particular decision to
+that result. Its `source_hidden` theorem lets us insert invisible
+records anywhere in a fixed ranking without changing any visible
+prefix. We can choose different partitions and completion orders
+on the two sides.
+
+Try a smaller change first. Replace `false` in the disclosure call
+with `true`. For A the decision becomes `Redact`. The match still
+returns `None`. Every output line above would stay the same. The
+proof checks the disclosure action separately. Vox can report
+`V104` and the two different actions even though the list of IDs
+does not change.
+
+Vermod gives the author a choice of proof languages. Both routes
+must agree with the two files that ordinary builds use,
+`crates/typesec-memory/src/verified.rs` and
+`oxcaml/memory/verified.ml`.
+
+- With **slean and LeanOx**, write the functions and laws in Lean.
+  LeanOx checks the declarations. slean replays the export.
+  Vermod generates Rust and OxCaml. The observers run both.
+- With **Rattle and Vox**, write the three Rattle functions and
+  their contracts. Write one specification in AnTT for both
+  implementations. Rattle proves its contracts and a program
+  checking every proposed answer. Vox checks the typed OxCaml
+  tables and search caller. A short handwritten law joins the
+  three table equalities. This route uses no Lean.
+
+Here is the shared rule for the three disclosure stamps. The
+author supplies the constructors in the order suppress, redact,
+reveal. The rule can then serve two languages with different names
+for the stamps.
+
+```antt
+abbrev pub discloseBy : {A : Type 0} → A → A → A → Bool → Bool → A
+discloseBy argSuppress argRedact argReveal argFits argReport =
+  cond argFits argReveal (cond argReport argRedact argSuppress)
+```
+
+## Reproduce the proofs
+
+Follow the [TypeSec verification setup](https://github.com/querygraph/typesec/blob/v1.1.0/docs/formal-verification.md)
+for the default pair and the
+[Rattle and Vox setup](https://github.com/querygraph/vermod/blob/9484a5e5cf72d64d06bd55fc7036d9dcd5ccc104/antt/README.md)
+for the second. Rattle needs an existing compiler and Bazel on
+x86-64 Linux. Both AnTT tools must be available. The initial
+dependency check can take time. The driver reuses the compiler.
+From the repository root, choose a command.
+
+```sh
+python3 scripts/verify_modules.py
+python3 scripts/verify_modules.py --pair rattle-vox
+python3 scripts/verify_modules.py --pair both
+```
+
+The last command compares 16 pairs of labels, 32 combinations of
+the five facts and four disclosure cases. Inspect
+`target/vermod-vox/check_rows.rt`. The forty-ninth call checks
+`disclosure(false, false)`. On a mismatch the program would return
+49. Rattle must prove that it always returns zero. Inspect
+`target/vermod-vox/report.json` for the two AnTT kernels and the
+82 claims on the Vox side. [Verified Modules](https://firstpair.org/read/vermod/)
+follows a deliberately faulty row through both tools.
+
+What if the index drops B before either implementation sees it?
+Both could agree on the wrong answer. The proof starts with the
+ranking supplied to the selector and assumes truthful facts. The
+index, capability and policy checks, clock, metadata conversion,
+compilers, runtime and audit need their own evidence. Returning
+the same IDs says nothing about timing or logs.
+
 # `typesec-integrations`
 
 The integrations crate is intentionally outside `typesec-core`. Provider
@@ -2266,6 +2470,14 @@ receipts, JSON-Schema arguments, OpenTelemetry audit spans, policy-aware tool
 listing, replayable decision logs, `#[typesec_tool]`, lease attenuation, and
 conversation typestate carry the same authority contract across Rust, Python,
 and WASM. Torcello also moves the graph substrate to Grust **0.12.0, Lobster**.
+
+## Cannaregio (1.1.0)
+
+An optional Vox selector runs inside the OxCaml vault for text
+and entity queries. The agent example checks a visible prefix
+before and after adding a hidden match. Vermod can compare the
+existing Lean proofs with Rattle and Vox on all 52 decisions.
+The ordinary Rust and OxCaml builds keep their native tables.
 
 ## Spinoza (1.0.0)
 

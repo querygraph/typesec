@@ -43,7 +43,7 @@
     "splitLevel": 1
   },
   "hooks": {
-    "prepare": "mkdir -p \"${tmpDir}/diagrams\"",
+    "prepare": "python3 docs/book/check_vox.py && mkdir -p \"${tmpDir}/diagrams\"",
     "postEpub": "docs/book/fix_epub_layout.sh \"${epub}\" \"${kindleName}\""
   },
   "validators": [

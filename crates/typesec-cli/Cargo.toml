@@ -52,11 +52,11 @@ name = "memory_consolidation"
 path = "../../examples/memory_consolidation.rs"
 
 [dependencies]
-typesec-core = { version = "1.0.0", path = "../typesec-core" }
-typesec-rbac = { version = "1.0.0", path = "../typesec-rbac" }
-typesec-odrl = { version = "1.0.0", path = "../typesec-odrl" }
-typesec-agent = { version = "1.0.0", path = "../typesec-agent" }
-typesec-memory = { version = "1.0.0", path = "../typesec-memory", features = ["agent"] }
+typesec-core = { version = "1.1.0", path = "../typesec-core" }
+typesec-rbac = { version = "1.1.0", path = "../typesec-rbac" }
+typesec-odrl = { version = "1.1.0", path = "../typesec-odrl" }
+typesec-agent = { version = "1.1.0", path = "../typesec-agent" }
+typesec-memory = { version = "1.1.0", path = "../typesec-memory", features = ["agent"] }
 tokio = { workspace = true }
 chrono = { workspace = true }
 clap = { workspace = true }
@@ -74,4 +74,4 @@ tracing-subscriber = { workspace = true }
 grust-graph = { workspace = true, features = ["memory"] }
 grust-cypher = { workspace = true }
 grust-sail = { workspace = true }
-typesec-integrations = { version = "1.0.0", path = "../typesec-integrations" }
+typesec-integrations = { version = "1.1.0", path = "../typesec-integrations" }
