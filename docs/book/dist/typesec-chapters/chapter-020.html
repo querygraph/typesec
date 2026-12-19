@@ -5,8 +5,8 @@
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Alexy Khrabrov" />
-  <meta name="dcterms.date" content="2026-12-16" />
-  <title>Roadmap</title>
+  <meta name="dcterms.date" content="2026-12-19" />
+  <title>Design Tradeoffs</title>
   <style>
     div.sitenav { display: flex; flex-direction: row; flex-wrap: wrap; }
     span.navlink { flex: 1; }
@@ -46,56 +46,68 @@
 </div>
 <div class="sitenav">
 <span class="navlink">
-<span class="navlink-label">Next:</span> <a href="chapter-021.html" accesskey="n" rel="next">Conclusion</a>
+<span class="navlink-label">Next:</span> <a href="chapter-021.html" accesskey="n" rel="next">Roadmap</a>
 </span>
 <span class="navlink">
-<span class="navlink-label">Previous:</span> <a href="chapter-019.html" accesskey="p" rel="previous">Design Tradeoffs</a>
+<span class="navlink-label">Previous:</span> <a href="chapter-019.html" accesskey="p" rel="previous">What We Improved</a>
 </span>
 </div>
 </nav>
-<h1 data-number="19" id="roadmap"><span
-class="header-section-number">19</span> Roadmap</h1>
-<p>Lido closes the Marciana v1 milestone rather than moving it forward
-as an ever-receding roadmap item. The non-regression rules remain: every
-backend still goes through the vault, every optimization returns
-candidate ids rather than content, every cognitive worker returns an
-inert proposal, and no hosted layer weakens capability, purpose,
-clearance, quarantine, or deletion semantics.</p>
-<h2 data-number="19.1" id="marciana-after-v1"><span
-class="header-section-number">19.1</span> Marciana after v1</h2>
-<p>Marciana is now an accepted standalone project in the QueryGraph
-stack, with its extraction in progress. That project owns the native
-<code>remember</code>, <code>recall</code>, <code>improve</code>, and
-<code>forget</code> product; durable jobs and recovery; memory-specific
-Grust, Sail, and LakeCat adapters; wire compatibility; and service
-operations. Its design and compatibility registry are the active
-roadmap.</p>
-<p>The local Marciana checkout is initialized, but the
-history-preserving <code>querygraph-memory</code> transplant and qg-rust
-switch are not complete. Grust’s generic cognition, live-Sail, job,
-outbox, and guarded-commit substrate is being finalized in its owning
-repository. A local Sail fix for Delta <code>MERGE</code> non-null
-constraints is not yet a remotely reachable supported pin. These
-distinctions prevent an in-progress local stack from being presented as
-a Marciana release.</p>
-<p>TypeSec retains the security protocol: capabilities and current
-policy gate every operation; the vault is the only protected-content and
-mutation authority; workers emit inert proposals; prepared commits cross
-a narrow trusted-store boundary; and response-loss recovery discloses
-immutable evidence without becoming mutation authority. New Marciana
-capabilities that belong to this trust kernel are implemented and
-verified here, then consumed through a released version or exact
-compatible revision. Cognee remains design inspiration only, not a
-runtime, store, adapter, or API compatibility target.</p>
-<h2 data-number="19.2" id="broader-typesec-work"><span
-class="header-section-number">19.2</span> Broader TypeSec work</h2>
-<p>Outside memory, the same direction continues: propagate revocation
-across a fleet instead of relying on an in-process epoch; version the
-machine-readable decision schema; compile generated policy types into
-ordinary downstream examples; deepen DID rotation, resolver, DIDComm/JWE
-or HPKE, and KMS/HSM support; and add opt-in live provider smoke tests
-while retaining deterministic mocked CI. Those changes should remain in
-their owning crates rather than turning <code>typesec-core</code> into a
-provider, database, or transport framework.</p>
+<h1 data-number="19" id="design-tradeoffs"><span
+class="header-section-number">19</span> Design Tradeoffs</h1>
+<p>Typesec deliberately separates runtime policy from compile-time
+proof. This is a tradeoff.</p>
+<p>Putting all policy in types would be too rigid. Real policies come
+from YAML, databases, admin consoles, customer configuration, and
+external governance systems. They change without recompiling the
+application.</p>
+<p>Leaving all policy at runtime is too easy to bypass. A forgotten
+guard can become a production vulnerability.</p>
+<p>Typesec’s compromise is:</p>
+<pre class="text"><code>runtime policy decides
+typed capability proves the decision happened
+protected APIs require the proof</code></pre>
+<p>Another tradeoff is that capabilities prove a decision at mint time.
+They now carry a short lease, and capabilities minted with a
+<code>RevocationEpoch</code> can be invalidated immediately when
+governance changes — <code>revoke_all()</code> kills every outstanding
+proof minted before the bump. Capabilities can also be bound to a
+<code>CapabilityRevocationList</code> for exact single-proof revocation.
+What remains unmodeled is <em>distributed</em> revocation: the epoch is
+an in-process counter, so a fleet of agents sharing one policy service
+still needs a propagation story (a shared CRL, a policy-version claim, a
+shared epoch service, or capability re-validation against the engine)
+before revocation is truly global.</p>
+<p>The CLI is one of two Python boundaries, and choosing between them is
+a pragmatic tradeoff. Rust code gets the strongest type-level story.
+Python code can either shell out to <code>typesec check --json</code> (a
+subprocess oracle: weaker, but trivial to sandbox, inspect, and test) or
+link the in-process <code>typesec-python</code> PyO3 extension
+(<code>typesec_native</code>), which is a built workspace crate, not a
+hypothetical — see the Macros/CLI and Python example sections.</p>
+<p>The Grust integration also records a naming tradeoff. The package is
+named <code>grust-graph</code>, but it exposes the facade library as
+<code>grust</code>, so examples can keep the natural
+<code>use grust::prelude::*</code> shape.</p>
+<p>The graph-policy example now uses two validation boundaries. Zod
+validates author-facing YAML and JSON before the policy graph is built.
+Grust’s <code>GraphSchema</code> validates backend writes through
+<code>put_typed_graph</code>, so the same <code>Agent</code>,
+<code>Role</code>, <code>Employee</code>, <code>HAS_ROLE</code>, and
+<code>REPORTS_TO</code> model protects both policy loading and graph
+persistence.</p>
+<p>The OAuth provider integration records a different tradeoff. Typesec
+should not be a token vault, a hosted IdP, or a full MCP runtime. The
+integration crate therefore uses small provider-specific policy engines
+and injectable HTTP clients. That keeps provider decisions at the edge
+while preserving the core invariant: only an allow through
+<code>PolicyEngine</code> can mint the capability that local code
+requires.</p>
+<p>The new <code>SecureValue</code> API is another compromise. It brings
+information-flow style labeled data into the Rust workspace without
+pretending to be a full language-level IFC system. The type-level
+<code>Join</code> lattice is intentionally small and sealed. That keeps
+the model reviewable, while still giving examples a real opaque value
+that can be transformed before explicit reveal or declassification.</p>
 </body>
 </html>

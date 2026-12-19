@@ -5,8 +5,8 @@
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Alexy Khrabrov" />
-  <meta name="dcterms.date" content="2026-12-16" />
-  <title>Macros</title>
+  <meta name="dcterms.date" content="2026-12-19" />
+  <title>ODRL</title>
   <style>
     div.sitenav { display: flex; flex-direction: row; flex-wrap: wrap; }
     span.navlink { flex: 1; }
@@ -111,39 +111,56 @@
 </div>
 <div class="sitenav">
 <span class="navlink">
-<span class="navlink-label">Next:</span> <a href="chapter-015.html" accesskey="n" rel="next">CLI</a>
+<span class="navlink-label">Next:</span> <a href="chapter-015.html" accesskey="n" rel="next">Macros</a>
 </span>
 <span class="navlink">
-<span class="navlink-label">Previous:</span> <a href="chapter-013.html" accesskey="p" rel="previous">ODRL</a>
+<span class="navlink-label">Previous:</span> <a href="chapter-013.html" accesskey="p" rel="previous">RBAC</a>
 </span>
 </div>
 </nav>
-<h1 data-number="13" id="macros"><span
-class="header-section-number">13</span> Macros</h1>
-<p>The <code>typesec-macro</code> crate sketches two
-developer-experience paths.</p>
-<p>The first is a derive macro:</p>
+<h1 data-number="13" id="odrl"><span
+class="header-section-number">13</span> ODRL</h1>
+<p>The <code>typesec-odrl</code> crate implements a focused subset of
+the Open Digital Rights Language. ODRL is useful for AI agents because
+it can express obligations, prohibitions, and contextual
+constraints.</p>
+<p>A policy can say:</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode rust"><code class="sourceCode rust"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">#[</span>derive<span class="at">(</span>TypesecRole<span class="at">)]</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">#[</span>role<span class="at">(</span>permissions <span class="op">=</span> <span class="st">&quot;read,write&quot;</span><span class="op">,</span> resources <span class="op">=</span> <span class="st">&quot;code/*&quot;</span><span class="at">)]</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">struct</span> Engineer<span class="op">;</span></span></code></pre></div>
-<p>The second is an inline policy macro:</p>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode rust"><code class="sourceCode rust"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="pp">policy!</span> <span class="op">{</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    role Analyst <span class="op">{</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>        can [read<span class="op">,</span> read_sensitive] on [<span class="st">&quot;reports/*&quot;</span><span class="op">,</span> <span class="st">&quot;metrics/*&quot;</span>]<span class="op">;</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    role LeadAnalyst extends Analyst <span class="op">{</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>        can [write] on [<span class="st">&quot;reports/drafts/*&quot;</span>]<span class="op">;</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<p><code>extends</code> flattens inherited permissions and resource
-patterns at macro expansion time, matching the RBAC YAML model while
-keeping the generated <code>Role</code> impls as simple static
-slices.</p>
-<p>Macros are not the security core. The core is capabilities and
-policy-engine minting. The macros are there to make typed policy
-declarations less tedious and to give future generated code a natural
-shape.</p>
+class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">policies</span><span class="kw">:</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">uid</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;policy:ai-agent-001&quot;</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> Set</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">rules</span><span class="kw">:</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- </span><span class="fu">type</span><span class="kw">:</span><span class="at"> permission</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">assignee</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;agent:summarizer&quot;</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">action</span><span class="kw">:</span><span class="at"> read</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">target</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;asset:customer-data&quot;</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">constraints</span><span class="kw">:</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">- </span><span class="fu">leftOperand</span><span class="kw">:</span><span class="at"> purpose</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="at">            </span><span class="fu">operator</span><span class="kw">:</span><span class="at"> eq</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="at">            </span><span class="fu">rightOperand</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;analytics&quot;</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- </span><span class="fu">type</span><span class="kw">:</span><span class="at"> prohibition</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">assignee</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;agent:summarizer&quot;</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">action</span><span class="kw">:</span><span class="at"> exfiltrate</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">target</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;asset:customer-data&quot;</span></span></code></pre></div>
+<p>This says the summarizer can read customer data for analytics, but
+cannot exfiltrate it. That distinction matters for agents because the
+same underlying data may be safe to summarize internally and unsafe to
+send outside the system.</p>
+<p>The ODRL engine evaluates subject, action, target, and constraints.
+Constraints are evaluated against a <code>ConstraintContext</code>,
+which can include purpose, date-time, and custom key values. The engine
+indexes rules at construction by assignee and action, with a
+same-assignee fallback for ODRL <code>use</code> wildcard rules; target
+globs and constraints are still evaluated at decision time. The CLI
+exposes <code>--purpose</code> for the common case.</p>
+<p>Conflict resolution is conservative:</p>
+<pre class="text"><code>prohibition beats permission</code></pre>
+<p>If a matching prohibition passes its constraints, the result is a
+deny. If a permission matches and no prohibition overrides it, the
+result is allow. If no rule applies, the result is delegate.</p>
+<p>The crate also emits structured ODRL audit events. These include the
+policy UID, matched rule type, subject, action, target, verdict, and
+constraint evaluation results. This gives operators a reason trail, not
+just a final boolean.</p>
 </body>
 </html>

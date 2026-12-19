@@ -5,7 +5,7 @@
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Alexy Khrabrov" />
-  <meta name="dcterms.date" content="2026-12-16" />
+  <meta name="dcterms.date" content="2026-12-19" />
   <title>Typesec</title>
   <style>
     div.sitenav { display: flex; flex-direction: row; flex-wrap: wrap; }
@@ -54,7 +54,7 @@
 <h1 class="title">Typesec</h1>
 <p class="subtitle">Type-Level Security for Agentic AI</p>
 <p class="author">Alexy Khrabrov</p>
-<p class="date">2026-12-16</p>
+<p class="date">2026-12-19</p>
 </header>
 <nav id="TOC" role="doc-toc">
 <ul>
@@ -155,79 +155,100 @@ class="toc-section-number">9.6</span> The guarded agent surface</a></li>
 id="toc-the-exact-v1-boundary"><span
 class="toc-section-number">9.7</span> The exact v1 boundary</a></li>
 </ul></li>
-<li><a href="chapter-011.html#typesec-integrations"
-id="toc-typesec-integrations"><span class="toc-section-number">10</span>
-<code>typesec-integrations</code></a></li>
-<li><a href="chapter-012.html#rbac" id="toc-rbac"><span
-class="toc-section-number">11</span> RBAC</a></li>
-<li><a href="chapter-013.html#odrl" id="toc-odrl"><span
-class="toc-section-number">12</span> ODRL</a></li>
-<li><a href="chapter-014.html#macros" id="toc-macros"><span
-class="toc-section-number">13</span> Macros</a></li>
-<li><a href="chapter-015.html#cli" id="toc-cli"><span
-class="toc-section-number">14</span> CLI</a></li>
-<li><a href="chapter-016.html#examples" id="toc-examples"><span
-class="toc-section-number">15</span> Examples</a>
+<li><a href="chapter-011.html#does-a-hidden-match-take-a-place"
+id="toc-does-a-hidden-match-take-a-place"><span
+class="toc-section-number">10</span> Does a hidden match take a
+place?</a>
 <ul>
-<li><a href="chapter-016.html#rbac-agent" id="toc-rbac-agent"><span
-class="toc-section-number">15.1</span> RBAC Agent</a></li>
-<li><a href="chapter-016.html#odrl-agent" id="toc-odrl-agent"><span
-class="toc-section-number">15.2</span> ODRL Agent</a></li>
-<li><a href="chapter-016.html#oauth-provider-integrations"
+<li><a href="chapter-011.html#run-the-experiment"
+id="toc-run-the-experiment"><span class="toc-section-number">10.1</span>
+Run the experiment</a></li>
+<li><a href="chapter-011.html#put-vox-in-a-vault"
+id="toc-put-vox-in-a-vault"><span class="toc-section-number">10.2</span>
+Put Vox in a vault</a></li>
+<li><a href="chapter-011.html#who-proves-the-order"
+id="toc-who-proves-the-order"><span
+class="toc-section-number">10.3</span> Who proves the order?</a></li>
+<li><a href="chapter-011.html#reproduce-the-proofs"
+id="toc-reproduce-the-proofs"><span
+class="toc-section-number">10.4</span> Reproduce the proofs</a></li>
+</ul></li>
+<li><a href="chapter-012.html#typesec-integrations"
+id="toc-typesec-integrations"><span class="toc-section-number">11</span>
+<code>typesec-integrations</code></a></li>
+<li><a href="chapter-013.html#rbac" id="toc-rbac"><span
+class="toc-section-number">12</span> RBAC</a></li>
+<li><a href="chapter-014.html#odrl" id="toc-odrl"><span
+class="toc-section-number">13</span> ODRL</a></li>
+<li><a href="chapter-015.html#macros" id="toc-macros"><span
+class="toc-section-number">14</span> Macros</a></li>
+<li><a href="chapter-016.html#cli" id="toc-cli"><span
+class="toc-section-number">15</span> CLI</a></li>
+<li><a href="chapter-017.html#examples" id="toc-examples"><span
+class="toc-section-number">16</span> Examples</a>
+<ul>
+<li><a href="chapter-017.html#rbac-agent" id="toc-rbac-agent"><span
+class="toc-section-number">16.1</span> RBAC Agent</a></li>
+<li><a href="chapter-017.html#odrl-agent" id="toc-odrl-agent"><span
+class="toc-section-number">16.2</span> ODRL Agent</a></li>
+<li><a href="chapter-017.html#oauth-provider-integrations"
 id="toc-oauth-provider-integrations"><span
-class="toc-section-number">15.3</span> OAuth Provider
+class="toc-section-number">16.3</span> OAuth Provider
 Integrations</a></li>
-<li><a href="chapter-016.html#company-graph-with-grust-and-sail"
+<li><a href="chapter-017.html#company-graph-with-grust-and-sail"
 id="toc-company-graph-with-grust-and-sail"><span
-class="toc-section-number">15.4</span> Company Graph with Grust and
+class="toc-section-number">16.4</span> Company Graph with Grust and
 Sail</a></li>
-<li><a href="chapter-016.html#python-langchain-style-tool-gating"
+<li><a href="chapter-017.html#python-langchain-style-tool-gating"
 id="toc-python-langchain-style-tool-gating"><span
-class="toc-section-number">15.5</span> Python LangChain-Style Tool
+class="toc-section-number">16.5</span> Python LangChain-Style Tool
 Gating</a></li>
 </ul></li>
-<li><a href="chapter-017.html#tests-and-validation"
-id="toc-tests-and-validation"><span class="toc-section-number">16</span>
+<li><a href="chapter-018.html#tests-and-validation"
+id="toc-tests-and-validation"><span class="toc-section-number">17</span>
 Tests and Validation</a></li>
-<li><a href="chapter-018.html#what-we-improved"
-id="toc-what-we-improved"><span class="toc-section-number">17</span>
+<li><a href="chapter-019.html#what-we-improved"
+id="toc-what-we-improved"><span class="toc-section-number">18</span>
 What We Improved</a>
 <ul>
-<li><a href="chapter-018.html#rialto-0.9.0" id="toc-rialto-0.9.0"><span
-class="toc-section-number">17.1</span> Rialto (0.9.0)</a></li>
-<li><a href="chapter-018.html#murano-0.10.0"
-id="toc-murano-0.10.0"><span class="toc-section-number">17.2</span>
+<li><a href="chapter-019.html#rialto-0.9.0" id="toc-rialto-0.9.0"><span
+class="toc-section-number">18.1</span> Rialto (0.9.0)</a></li>
+<li><a href="chapter-019.html#murano-0.10.0"
+id="toc-murano-0.10.0"><span class="toc-section-number">18.2</span>
 Murano (0.10.0)</a></li>
-<li><a href="chapter-018.html#burano-0.11.0"
-id="toc-burano-0.11.0"><span class="toc-section-number">17.3</span>
+<li><a href="chapter-019.html#burano-0.11.0"
+id="toc-burano-0.11.0"><span class="toc-section-number">18.3</span>
 Burano (0.11.0)</a></li>
-<li><a href="chapter-018.html#torcello-0.12.0"
-id="toc-torcello-0.12.0"><span class="toc-section-number">17.4</span>
+<li><a href="chapter-019.html#torcello-0.12.0"
+id="toc-torcello-0.12.0"><span class="toc-section-number">18.4</span>
 Torcello (0.12.0)</a></li>
-<li><a href="chapter-018.html#spinoza-1.0.0"
-id="toc-spinoza-1.0.0"><span class="toc-section-number">17.5</span>
+<li><a href="chapter-019.html#cannaregio-1.1.0"
+id="toc-cannaregio-1.1.0"><span class="toc-section-number">18.5</span>
+Cannaregio (1.1.0)</a></li>
+<li><a href="chapter-019.html#spinoza-1.0.0"
+id="toc-spinoza-1.0.0"><span class="toc-section-number">18.6</span>
 Spinoza (1.0.0)</a></li>
-<li><a href="chapter-018.html#dorsoduro-0.14.0"
-id="toc-dorsoduro-0.14.0"><span class="toc-section-number">17.6</span>
+<li><a href="chapter-019.html#dorsoduro-0.14.0"
+id="toc-dorsoduro-0.14.0"><span class="toc-section-number">18.7</span>
 Dorsoduro (0.14.0)</a></li>
-<li><a href="chapter-018.html#lido-0.13.0" id="toc-lido-0.13.0"><span
-class="toc-section-number">17.7</span> Lido (0.13.0)</a></li>
+<li><a href="chapter-019.html#lido-0.13.0" id="toc-lido-0.13.0"><span
+class="toc-section-number">18.8</span> Lido (0.13.0)</a></li>
 </ul></li>
-<li><a href="chapter-019.html#design-tradeoffs"
-id="toc-design-tradeoffs"><span class="toc-section-number">18</span>
+<li><a href="chapter-020.html#design-tradeoffs"
+id="toc-design-tradeoffs"><span class="toc-section-number">19</span>
 Design Tradeoffs</a></li>
-<li><a href="chapter-020.html#roadmap" id="toc-roadmap"><span
-class="toc-section-number">19</span> Roadmap</a>
+<li><a href="chapter-021.html#roadmap" id="toc-roadmap"><span
+class="toc-section-number">20</span> Roadmap</a>
 <ul>
-<li><a href="chapter-020.html#marciana-after-v1"
-id="toc-marciana-after-v1"><span class="toc-section-number">19.1</span>
+<li><a href="chapter-021.html#marciana-after-v1"
+id="toc-marciana-after-v1"><span class="toc-section-number">20.1</span>
 Marciana after v1</a></li>
-<li><a href="chapter-020.html#broader-typesec-work"
+<li><a href="chapter-021.html#broader-typesec-work"
 id="toc-broader-typesec-work"><span
-class="toc-section-number">19.2</span> Broader TypeSec work</a></li>
+class="toc-section-number">20.2</span> Broader TypeSec work</a></li>
 </ul></li>
-<li><a href="chapter-021.html#conclusion" id="toc-conclusion"><span
-class="toc-section-number">20</span> Conclusion</a></li>
+<li><a href="chapter-022.html#conclusion" id="toc-conclusion"><span
+class="toc-section-number">21</span> Conclusion</a></li>
 </ul>
 </nav>
 

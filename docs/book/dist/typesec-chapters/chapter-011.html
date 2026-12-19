@@ -5,8 +5,8 @@
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Alexy Khrabrov" />
-  <meta name="dcterms.date" content="2026-12-16" />
-  <title>typesec-integrations</title>
+  <meta name="dcterms.date" content="2026-12-19" />
+  <title>Does a hidden match take a place?</title>
   <style>
     div.sitenav { display: flex; flex-direction: row; flex-wrap: wrap; }
     span.navlink { flex: 1; }
@@ -111,96 +111,206 @@
 </div>
 <div class="sitenav">
 <span class="navlink">
-<span class="navlink-label">Next:</span> <a href="chapter-012.html" accesskey="n" rel="next">RBAC</a>
+<span class="navlink-label">Next:</span> <a href="chapter-012.html" accesskey="n" rel="next"><code>typesec-integrations</code></a>
 </span>
 <span class="navlink">
 <span class="navlink-label">Previous:</span> <a href="chapter-010.html" accesskey="p" rel="previous"><code>typesec-memory</code> — Marciana</a>
 </span>
 </div>
 </nav>
-<h1 data-number="10" id="typesec-integrations"><span
-class="header-section-number">10</span>
-<code>typesec-integrations</code></h1>
-<p>The integrations crate is intentionally outside
-<code>typesec-core</code>. Provider adapters need HTTP clients, JWT
-validation, provider-specific endpoints, and credential handling. The
-core crate should not own those dependencies.</p>
-<p>The crate currently contains six modules:</p>
-<pre class="text"><code>http          small injectable JSON HTTP client abstraction
-jwt           OIDC/JWT verification and JWT-claims policy engine
-workos        WorkOS FGA policy engine
-arcade        Arcade-style tool authorization policy engine
-pydantic_ai   capability metadata for Pydantic AI v2 tools
-did           DID documents, encrypted prompt envelopes, and Ollama bridge</code></pre>
-<p>The <code>http</code> module provides <code>ReqwestHttpClient</code>
-for production use plus <code>StaticHttpClient</code> and
-<code>RecordingHttpClient</code> for tests and examples. This lets the
-example exercise provider-like behavior without real credentials:</p>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode rust"><code class="sourceCode rust"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> workos_http <span class="op">=</span> <span class="pp">StaticHttpClient::</span>new()<span class="op">.</span>with_response(</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;https://api.workos.test/authorization/organization_memberships/user@example.com/check&quot;</span><span class="op">,</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="pp">json!</span>(<span class="op">{</span> <span class="st">&quot;authorized&quot;</span><span class="op">:</span> <span class="cn">true</span> <span class="op">}</span>)<span class="op">,</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>)<span class="op">;</span></span></code></pre></div>
-<p>The JWT module has two layers. <code>JwtAuthenticator</code>
-validates a token against a JWKS endpoint, issuer, audience, algorithm
-list, and expiry. Once a token is verified, <code>VerifiedSubject</code>
-carries the subject, organization id, membership id, role, and
-permissions. <code>JwtClaimsEngine</code> then acts as a fast policy
-engine for permissions already embedded in the token.</p>
-<p>The WorkOS module translates a Typesec resource id into a WorkOS FGA
-check. For example:</p>
-<pre class="text"><code>resource: project/proj_123
-action:   write
-check:    project:write on project/proj_123</code></pre>
-<p>The Arcade module handles external tool authorization. It maps local
-resource ids to Arcade tool names and only allows execution when the
-provider reports a completed authorization:</p>
+<h1 data-number="10" id="does-a-hidden-match-take-a-place"><span
+class="header-section-number">10</span> Does a hidden match take a
+place?</h1>
+<p>Alice has three notes about espresso. The most recent one records a
+preference that only internal readers may see. The two earlier notes are
+public. A public reader asks for one result.</p>
+<p>If we take the newest note and then check its label, the answer is
+empty. Yesterday, before the new note existed, the reader saw a
+perfectly good public answer. What just gave away the existence of the
+private note?</p>
+<p>Try a second fix. Return a redacted stub. Now the reader knows that
+the private note contains the word <em>espresso</em>. The search itself
+revealed that fact. A listing of the space can acknowledge a record
+without saying which words it matches. A text query needs a stricter
+rule.</p>
+<h2 data-number="10.1" id="run-the-experiment"><span
+class="header-section-number">10.1</span> Run the experiment</h2>
+<p>Use TypeSec 1.1.0 with an OxCaml 5.4.0+ox switch and Dune 3.22 or
+newer. Install the libraries in the <a
+href="https://github.com/querygraph/typesec/blob/v1.1.0/oxcaml/README.md">OxCaml
+instructions</a> and the <code>aurox</code> 0.3.0 package from <a
+href="https://firstpair.org/read/vox/">The Vox Guide</a>. Vox is the
+name of the verifier and its command. The native module is
+<code>Aurox</code>. The running agents use an in-memory store. You can
+run both without a language model, proof assistant, network service or
+container.</p>
+<p>From the TypeSec checkout run</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="bu">eval</span> <span class="st">&quot;</span><span class="va">$(</span><span class="ex">opam</span> env <span class="at">--switch</span><span class="op">=</span>5.4.0+ox <span class="at">--set-switch</span><span class="va">)</span><span class="st">&quot;</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> oxcaml</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">dune</span> exec examples/memory_agent/memory_agent.exe</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">TYPESEC_VOX</span><span class="op">=</span>1</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ex">dune</span> exec examples/vox_memory/vox_memory.exe</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="ex">dune</span> runtest examples/vox_memory vox/test</span></code></pre></div>
+<p>The first agent exercises the tool router. Try to write as a reader.
+The guard refuses. The keeper writes “Alice prefers espresso”. At
+internal clearance the keeper gets the text back. A public listing has
+zero hits and one redacted entry.</p>
+<p>The <a
+href="https://github.com/querygraph/typesec/blob/v1.1.0/oxcaml/examples/vox_memory/vox_memory.ml">second
+agent</a> writes C, then B. It searches before and after adding A.</p>
+<table>
+<thead>
+<tr>
+<th>Rank after insertion</th>
+<th>Note</th>
+<th>Label</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>A. Espresso preference</td>
+<td>Internal</td>
+</tr>
+<tr>
+<td>2</td>
+<td>B. Espresso beans</td>
+<td>Public</td>
+</tr>
+<tr>
+<td>3</td>
+<td>C. Espresso roast</td>
+<td>Public</td>
+</tr>
+</tbody>
+</table>
+<p>You should see these five lines.</p>
+<pre class="text"><code>Reader write denied
+Public listing returned B, C and one redacted stub
+Public text search returned B, with or without A
+Internal text search returned A
+Inline, fresh and pooled searches agree</code></pre>
+<p>Each successful read must emit one audit event. A read in Bob’s space
+with the capability for Alice must fail before the store sees a query.
+The agent checks both conditions. It compares the whole reply from a Vox
+vault with the ordinary sequential vault for limits zero, one, two, four
+and no limit.</p>
+<h2 data-number="10.2" id="put-vox-in-a-vault"><span
+class="header-section-number">10.2</span> Put Vox in a vault</h2>
+<p>Link <code>typesec</code>, <code>typesec.memory</code>,
+<code>typesec.vox</code> and <code>aurox</code>. Create the trusted
+store and policy engine as before. Choose the parallel selector when
+constructing the vault.</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode ocaml"><code class="sourceCode ocaml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> parallel ?pool ~jobs ~grain () =</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  Typesec_vox.create_vault ?pool ~jobs ~grain store</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  |&gt; Typesec_memory.Vault.with_policy engine</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> vault = parallel ~jobs:<span class="dv">2</span> ~grain:<span class="dv">1</span> ()</span></code></pre></div>
+<p>Call <code>Vault.recall</code> with the same space, capability,
+query, context and typed clearance as before. The optional
+<code>pool</code> lets a single coordinator reuse workers within
+<code>Aurox.Parallel.with_pool</code>. Keep a pooled vault inside that
+scope. The example uses a tiny grain to give several workers a share of
+three records. Measure a useful grain on your own rankings.</p>
+<p>The vault checks the capability and policy. For a text or entity
+query, it asks the store for all ranked candidates. It supplies the same
+purpose, space, quarantine setting, validity time and retention clock to
+the selector and the final check. The <a
+href="https://github.com/querygraph/typesec/blob/v1.1.0/oxcaml/vox/typesec_vox.ml">adapter</a>
+freezes the ID, label and five facts per record. Workers receive no note
+text. They apply the following decision and ordered search.</p>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode rust"><code class="sourceCode rust"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> arcade <span class="op">=</span> <span class="pp">ArcadeToolAuthEngine::</span>new(arcade_api_key)</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span>with_tool_mapping(<span class="st">&quot;gmail/list&quot;</span><span class="op">,</span> <span class="st">&quot;Gmail.ListEmails&quot;</span>)<span class="op">;</span></span></code></pre></div>
-<p>The DID module handles decentralized identifiers and encrypted prompt
-envelopes. It exposes a resolver trait and a key-store trait so real DID
-methods and production cryptography can be added without changing the
-Typesec capability path:</p>
-<pre class="text"><code>DidResolver  -&gt; DidDocument
-DidKeyStore  -&gt; verify/decrypt envelope
-Gateway      -&gt; SecureValue&lt;Sensitive, String, GenericResource&gt;
-PolicyEngine -&gt; Capability&lt;AiCanInfer, _&gt; and Capability&lt;CanReadSensitive, _&gt;
-Ollama       -&gt; receives plaintext only after typed authority exists</code></pre>
-<p>TypeDID extends that DID boundary from prompt-only messages to agent
-communications. <code>TypeDidProfile</code> negotiates the secure
-envelope profile, <code>TypeDidConversation</code> binds the outer task,
-session, or room id plus protocol, mode, and profile into the envelope
-signature, and <code>TypeDidGateway</code> opens encrypted opaque
-payload bytes as
-<code>SecureValue&lt;Sensitive, Vec&lt;u8&gt;, GenericResource&gt;</code>.
-Transport adapters such as <code>A2aTypeDidAdapter</code>,
-<code>AcpTypeDidAdapter</code>, <code>BandSecureEnvelopeAdapter</code>,
-and <code>HttpTypeDidAdapter</code> keep A2A, ACP, BAND, and HTTPS
-responsible for their own lifecycle while TypeDID owns cryptographic
-sender/recipient binding and the Typesec policy handoff.</p>
-<p>The same boundary applies to Python agent frameworks. LangChain and
-Pydantic AI should not reimplement DID cryptography or become policy
-engines. Instead, a Rust <code>TypeDidGateway</code> or future native
-Python binding should produce a verified message view, and framework
-adapters should use <code>typesec check --json</code> or the native
-Python gate to decide whether a tool may see the payload. The
-<code>examples/typedid_framework_adapters.py</code> example shows this
-shape without depending on either framework: a LangChain-style
-middleware wrapper and a Pydantic-style dependency object both gate the
-verified TypeDID message before tool invocation.</p>
-<p>These engines are not special cases in the capability system. They
-implement the same <code>PolicyEngine</code> trait as RBAC, ODRL, and
-graph policies. That is the point: external OAuth and enterprise
-authorization decisions become ordinary inputs to
-<code>mint_capability</code>.</p>
-<p>This pattern is small enough to be adopted by application code
-directly. A database write wrapper can require a write capability. A
-vector-store retrieval wrapper can require a read capability. An
-outbound HTTP publisher can require an exfiltration capability.</p>
-<p>The crate also includes <code>AgentBuilder</code>, which can wrap a
-single engine or build a composed engine from a primary and fallback.
-The default composed behavior is priority order: the primary decides
-unless it delegates.</p>
+class="sourceCode ocaml"><code class="sourceCode ocaml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> decide ceiling r =</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">match</span> Verified.verdict r.inside r.unrestricted r.valid r.expired r.allowed <span class="kw">with</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  | Outside | Quarantined | Invalid | Expired | Denied -&gt; <span class="dt">None</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  | Visible -&gt;</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>      <span class="kw">let</span> within, _ = Verified.labels r.level ceiling <span class="kw">in</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>      <span class="co">(* Content-selected searches must suppress, even if reporting</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="co">         an above-clearance stub would be legal for a direct lookup. *)</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>      <span class="kw">match</span> Verified.disclosure within <span class="kw">false</span> <span class="kw">with</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>      | Reveal -&gt; <span class="dt">Some</span> r.id</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>      | Suppress | Redact -&gt; <span class="dt">None</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> search ?pool ~jobs ~grain ~limit ~ceiling rows =</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>  Aurox.Ordered.filter_map ?pool ~jobs ~grain ~limit (decide ceiling) rows</span></code></pre></div>
+<p>For A, the five tests pass and <code>within</code> is false. The
+second argument to <code>disclosure</code> is also false. It means the
+caller may not even report a hidden match. The answer is
+<code>Suppress</code>. For B and C the answer is <code>Reveal</code>.
+Ordered selection takes the prefix of <strong>visible IDs</strong>.
+Finishing C first cannot move it ahead of B.</p>
+<p>The vault scans the original snapshot in rank order to find each
+proposed ID. It checks eligibility and clearance again before releasing
+that record. A repeated ID requires a separate visible occurrence.
+Asking for a hidden, missing or out-of-order occurrence fails the read.
+A faulty selector could still omit B. We need a stronger property than
+checking each returned hit.</p>
+<h2 data-number="10.3" id="who-proves-the-order"><span
+class="header-section-number">10.3</span> Who proves the order?</h2>
+<p>The TypeSec developer writes the OxCaml decision above. Vox reads the
+typed matches, actual arguments and branches from a native build. It
+writes their representation and routine cases in AnTT. The library
+author has already proved how range collection restores rank order. The
+client proof connects this particular decision to that result. Its
+<code>source_hidden</code> theorem lets us insert invisible records
+anywhere in a fixed ranking without changing any visible prefix. We can
+choose different partitions and completion orders on the two sides.</p>
+<p>Try a smaller change first. Replace <code>false</code> in the
+disclosure call with <code>true</code>. For A the decision becomes
+<code>Redact</code>. The match still returns <code>None</code>. Every
+output line above would stay the same. The proof checks the disclosure
+action separately. Vox can report <code>V104</code> and the two
+different actions even though the list of IDs does not change.</p>
+<p>Vermod gives the author a choice of proof languages. Both routes must
+agree with the two files that ordinary builds use,
+<code>crates/typesec-memory/src/verified.rs</code> and
+<code>oxcaml/memory/verified.ml</code>.</p>
+<ul>
+<li>With <strong>slean and LeanOx</strong>, write the functions and laws
+in Lean. LeanOx checks the declarations. slean replays the export.
+Vermod generates Rust and OxCaml. The observers run both.</li>
+<li>With <strong>Rattle and Vox</strong>, write the three Rattle
+functions and their contracts. Write one specification in AnTT for both
+implementations. Rattle proves its contracts and a program checking
+every proposed answer. Vox checks the typed OxCaml tables and search
+caller. A short handwritten law joins the three table equalities. This
+route uses no Lean.</li>
+</ul>
+<p>Here is the shared rule for the three disclosure stamps. The author
+supplies the constructors in the order suppress, redact, reveal. The
+rule can then serve two languages with different names for the
+stamps.</p>
+<pre class="antt"><code>abbrev pub discloseBy : {A : Type 0} → A → A → A → Bool → Bool → A
+discloseBy argSuppress argRedact argReveal argFits argReport =
+  cond argFits argReveal (cond argReport argRedact argSuppress)</code></pre>
+<h2 data-number="10.4" id="reproduce-the-proofs"><span
+class="header-section-number">10.4</span> Reproduce the proofs</h2>
+<p>Follow the <a
+href="https://github.com/querygraph/typesec/blob/v1.1.0/docs/formal-verification.md">TypeSec
+verification setup</a> for the default pair and the <a
+href="https://github.com/querygraph/vermod/blob/9484a5e5cf72d64d06bd55fc7036d9dcd5ccc104/antt/README.md">Rattle
+and Vox setup</a> for the second. Rattle needs an existing compiler and
+Bazel on x86-64 Linux. Both AnTT tools must be available. The initial
+dependency check can take time. The driver reuses the compiler. From the
+repository root, choose a command.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/verify_modules.py</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/verify_modules.py <span class="at">--pair</span> rattle-vox</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/verify_modules.py <span class="at">--pair</span> both</span></code></pre></div>
+<p>The last command compares 16 pairs of labels, 32 combinations of the
+five facts and four disclosure cases. Inspect
+<code>target/vermod-vox/check_rows.rt</code>. The forty-ninth call
+checks <code>disclosure(false, false)</code>. On a mismatch the program
+would return 49. Rattle must prove that it always returns zero. Inspect
+<code>target/vermod-vox/report.json</code> for the two AnTT kernels and
+the 82 claims on the Vox side. <a
+href="https://firstpair.org/read/vermod/">Verified Modules</a> follows a
+deliberately faulty row through both tools.</p>
+<p>What if the index drops B before either implementation sees it? Both
+could agree on the wrong answer. The proof starts with the ranking
+supplied to the selector and assumes truthful facts. The index,
+capability and policy checks, clock, metadata conversion, compilers,
+runtime and audit need their own evidence. Returning the same IDs says
+nothing about timing or logs.</p>
 </body>
 </html>

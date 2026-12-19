@@ -5,8 +5,8 @@
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Alexy Khrabrov" />
-  <meta name="dcterms.date" content="2026-12-16" />
-  <title>Conclusion</title>
+  <meta name="dcterms.date" content="2026-12-19" />
+  <title>Roadmap</title>
   <style>
     div.sitenav { display: flex; flex-direction: row; flex-wrap: wrap; }
     span.navlink { flex: 1; }
@@ -46,56 +46,56 @@
 </div>
 <div class="sitenav">
 <span class="navlink">
+<span class="navlink-label">Next:</span> <a href="chapter-022.html" accesskey="n" rel="next">Conclusion</a>
 </span>
 <span class="navlink">
-<span class="navlink-label">Previous:</span> <a href="chapter-020.html" accesskey="p" rel="previous">Roadmap</a>
+<span class="navlink-label">Previous:</span> <a href="chapter-020.html" accesskey="p" rel="previous">Design Tradeoffs</a>
 </span>
 </div>
 </nav>
-<h1 data-number="20" id="conclusion"><span
-class="header-section-number">20</span> Conclusion</h1>
-<p>Typesec is a small system with a sharp idea: authorization should not
-only be a runtime answer. For agentic AI systems, authorization should
-also leave a typed trace in the program. If a function can write, read
-sensitive data, train a model, or exfiltrate content, that power should
-be visible in the function’s inputs.</p>
-<p>The repository now contains the first coherent version of that
-idea:</p>
-<pre class="text"><code>typed capabilities
-opaque secure values
-sealed permissions
-resource abstractions
-typestate authentication
-RBAC policy evaluation
-ODRL contextual policy and prohibitions
-policy combinators
-async secure agents
-OAuth/OIDC provider integrations
-WorkOS FGA and Arcade-style tool auth engines
-DID-wrapped encrypted prompt handling
-CLI policy checks
-Rust examples
-Python tool-gating example
-Grust/Sail graph integration
-capability-secured Marciana memory spaces
-clearance-typed recall and redacted hits
-purpose, retention, quarantine, and audited forgetting
-transactional temporal memory on the Grust boundary
-guarded memory tools across Rust, Python, WASM, MCP, and Pydantic AI
-identity-bound durable QueryGraph memory proof
-tests and documentation</code></pre>
-<p>The design is not finished, but its boundaries are now concrete.
-TypeSec owns the law: typed authority, labels, purpose, quarantine, and
-evidence. Grust owns generic graph and guarded-commit persistence, Sail
-owns distributed compute, and LakeCat owns governed source proof.
-Marciana owns the memory product, cognition, and memory-specific
-adapters. QueryGraph consumes Marciana; qg-rust is the current
-authenticated edge pending router extraction. Agent frameworks receive
-ergonomic capabilities without receiving private identity material or a
-bypass around the vault.</p>
-<p>That is the arc from Torcello to Lido. Torcello made authorization
-impossible to forget when an agent calls a tool. Lido applies the same
-rule to what the agent remembers after the tool call is over.
-Remembering is useful; governed memory is infrastructure.</p>
+<h1 data-number="20" id="roadmap"><span
+class="header-section-number">20</span> Roadmap</h1>
+<p>Lido closes the Marciana v1 milestone rather than moving it forward
+as an ever-receding roadmap item. The non-regression rules remain: every
+backend still goes through the vault, every optimization returns
+candidate ids rather than content, every cognitive worker returns an
+inert proposal, and no hosted layer weakens capability, purpose,
+clearance, quarantine, or deletion semantics.</p>
+<h2 data-number="20.1" id="marciana-after-v1"><span
+class="header-section-number">20.1</span> Marciana after v1</h2>
+<p>Marciana is now an accepted standalone project in the QueryGraph
+stack, with its extraction in progress. That project owns the native
+<code>remember</code>, <code>recall</code>, <code>improve</code>, and
+<code>forget</code> product; durable jobs and recovery; memory-specific
+Grust, Sail, and LakeCat adapters; wire compatibility; and service
+operations. Its design and compatibility registry are the active
+roadmap.</p>
+<p>The local Marciana checkout is initialized, but the
+history-preserving <code>querygraph-memory</code> transplant and qg-rust
+switch are not complete. Grust’s generic cognition, live-Sail, job,
+outbox, and guarded-commit substrate is being finalized in its owning
+repository. A local Sail fix for Delta <code>MERGE</code> non-null
+constraints is not yet a remotely reachable supported pin. These
+distinctions prevent an in-progress local stack from being presented as
+a Marciana release.</p>
+<p>TypeSec retains the security protocol: capabilities and current
+policy gate every operation; the vault is the only protected-content and
+mutation authority; workers emit inert proposals; prepared commits cross
+a narrow trusted-store boundary; and response-loss recovery discloses
+immutable evidence without becoming mutation authority. New Marciana
+capabilities that belong to this trust kernel are implemented and
+verified here, then consumed through a released version or exact
+compatible revision. Cognee remains design inspiration only, not a
+runtime, store, adapter, or API compatibility target.</p>
+<h2 data-number="20.2" id="broader-typesec-work"><span
+class="header-section-number">20.2</span> Broader TypeSec work</h2>
+<p>Outside memory, the same direction continues: propagate revocation
+across a fleet instead of relying on an in-process epoch; version the
+machine-readable decision schema; compile generated policy types into
+ordinary downstream examples; deepen DID rotation, resolver, DIDComm/JWE
+or HPKE, and KMS/HSM support; and add opt-in live provider smoke tests
+while retaining deterministic mocked CI. Those changes should remain in
+their owning crates rather than turning <code>typesec-core</code> into a
+provider, database, or transport framework.</p>
 </body>
 </html>

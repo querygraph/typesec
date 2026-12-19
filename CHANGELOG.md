@@ -9,6 +9,9 @@ by release version, then by the date the logical change landed.
 
 ### 2026-12-19
 
+- Include the 1.1.0 manual in PDF, EPUB, MOBI and web editions with
+  a chapter on the hidden espresso match and the Vox vault.
+
 - Keep the OxCaml build and the opam test step on the same release
   profile. A client linking the installed vault and core libraries
   after `--with-test` now gets matching native objects.

@@ -5,7 +5,7 @@
   <meta name="generator" content="pandoc 3.12.1" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Alexy Khrabrov" />
-  <meta name="dcterms.date" content="2026-12-16" />
+  <meta name="dcterms.date" content="2026-12-19" />
   <title>Typesec</title>
   <style>
 
@@ -139,7 +139,7 @@ height: 0;
 <h1 class="title">Typesec</h1>
 <p class="subtitle">Type-Level Security for Agentic AI</p>
 <p class="author">Alexy Khrabrov</p>
-<p class="date">2026-12-16</p>
+<p class="date">2026-12-19</p>
 </header>
 <nav id="TOC" role="doc-toc">
 <ul>
@@ -188,41 +188,50 @@ retrieval</a></li>
 <li><a href="#the-guarded-agent-surface" id="toc-the-guarded-agent-surface"><span class="toc-section-number">9.6</span> The guarded agent surface</a></li>
 <li><a href="#the-exact-v1-boundary" id="toc-the-exact-v1-boundary"><span class="toc-section-number">9.7</span> The exact v1 boundary</a></li>
 </ul></li>
-<li><a href="#typesec-integrations" id="toc-typesec-integrations"><span class="toc-section-number">10</span>
-<code>typesec-integrations</code></a></li>
-<li><a href="#rbac" id="toc-rbac"><span class="toc-section-number">11</span> RBAC</a></li>
-<li><a href="#odrl" id="toc-odrl"><span class="toc-section-number">12</span> ODRL</a></li>
-<li><a href="#macros" id="toc-macros"><span class="toc-section-number">13</span> Macros</a></li>
-<li><a href="#cli" id="toc-cli"><span class="toc-section-number">14</span> CLI</a></li>
-<li><a href="#examples" id="toc-examples"><span class="toc-section-number">15</span> Examples</a>
+<li><a href="#does-a-hidden-match-take-a-place" id="toc-does-a-hidden-match-take-a-place"><span class="toc-section-number">10</span> Does a hidden match take a
+place?</a>
 <ul>
-<li><a href="#rbac-agent" id="toc-rbac-agent"><span class="toc-section-number">15.1</span> RBAC Agent</a></li>
-<li><a href="#odrl-agent" id="toc-odrl-agent"><span class="toc-section-number">15.2</span> ODRL Agent</a></li>
-<li><a href="#oauth-provider-integrations" id="toc-oauth-provider-integrations"><span class="toc-section-number">15.3</span> OAuth Provider
+<li><a href="#run-the-experiment" id="toc-run-the-experiment"><span class="toc-section-number">10.1</span> Run the experiment</a></li>
+<li><a href="#put-vox-in-a-vault" id="toc-put-vox-in-a-vault"><span class="toc-section-number">10.2</span> Put Vox in a vault</a></li>
+<li><a href="#who-proves-the-order" id="toc-who-proves-the-order"><span class="toc-section-number">10.3</span> Who proves the order?</a></li>
+<li><a href="#reproduce-the-proofs" id="toc-reproduce-the-proofs"><span class="toc-section-number">10.4</span> Reproduce the proofs</a></li>
+</ul></li>
+<li><a href="#typesec-integrations" id="toc-typesec-integrations"><span class="toc-section-number">11</span>
+<code>typesec-integrations</code></a></li>
+<li><a href="#rbac" id="toc-rbac"><span class="toc-section-number">12</span> RBAC</a></li>
+<li><a href="#odrl" id="toc-odrl"><span class="toc-section-number">13</span> ODRL</a></li>
+<li><a href="#macros" id="toc-macros"><span class="toc-section-number">14</span> Macros</a></li>
+<li><a href="#cli" id="toc-cli"><span class="toc-section-number">15</span> CLI</a></li>
+<li><a href="#examples" id="toc-examples"><span class="toc-section-number">16</span> Examples</a>
+<ul>
+<li><a href="#rbac-agent" id="toc-rbac-agent"><span class="toc-section-number">16.1</span> RBAC Agent</a></li>
+<li><a href="#odrl-agent" id="toc-odrl-agent"><span class="toc-section-number">16.2</span> ODRL Agent</a></li>
+<li><a href="#oauth-provider-integrations" id="toc-oauth-provider-integrations"><span class="toc-section-number">16.3</span> OAuth Provider
 Integrations</a></li>
-<li><a href="#company-graph-with-grust-and-sail" id="toc-company-graph-with-grust-and-sail"><span class="toc-section-number">15.4</span> Company Graph with Grust and
+<li><a href="#company-graph-with-grust-and-sail" id="toc-company-graph-with-grust-and-sail"><span class="toc-section-number">16.4</span> Company Graph with Grust and
 Sail</a></li>
-<li><a href="#python-langchain-style-tool-gating" id="toc-python-langchain-style-tool-gating"><span class="toc-section-number">15.5</span> Python LangChain-Style Tool
+<li><a href="#python-langchain-style-tool-gating" id="toc-python-langchain-style-tool-gating"><span class="toc-section-number">16.5</span> Python LangChain-Style Tool
 Gating</a></li>
 </ul></li>
-<li><a href="#tests-and-validation" id="toc-tests-and-validation"><span class="toc-section-number">16</span> Tests and Validation</a></li>
-<li><a href="#what-we-improved" id="toc-what-we-improved"><span class="toc-section-number">17</span> What We Improved</a>
+<li><a href="#tests-and-validation" id="toc-tests-and-validation"><span class="toc-section-number">17</span> Tests and Validation</a></li>
+<li><a href="#what-we-improved" id="toc-what-we-improved"><span class="toc-section-number">18</span> What We Improved</a>
 <ul>
-<li><a href="#rialto-0.9.0" id="toc-rialto-0.9.0"><span class="toc-section-number">17.1</span> Rialto (0.9.0)</a></li>
-<li><a href="#murano-0.10.0" id="toc-murano-0.10.0"><span class="toc-section-number">17.2</span> Murano (0.10.0)</a></li>
-<li><a href="#burano-0.11.0" id="toc-burano-0.11.0"><span class="toc-section-number">17.3</span> Burano (0.11.0)</a></li>
-<li><a href="#torcello-0.12.0" id="toc-torcello-0.12.0"><span class="toc-section-number">17.4</span> Torcello (0.12.0)</a></li>
-<li><a href="#spinoza-1.0.0" id="toc-spinoza-1.0.0"><span class="toc-section-number">17.5</span> Spinoza (1.0.0)</a></li>
-<li><a href="#dorsoduro-0.14.0" id="toc-dorsoduro-0.14.0"><span class="toc-section-number">17.6</span> Dorsoduro (0.14.0)</a></li>
-<li><a href="#lido-0.13.0" id="toc-lido-0.13.0"><span class="toc-section-number">17.7</span> Lido (0.13.0)</a></li>
+<li><a href="#rialto-0.9.0" id="toc-rialto-0.9.0"><span class="toc-section-number">18.1</span> Rialto (0.9.0)</a></li>
+<li><a href="#murano-0.10.0" id="toc-murano-0.10.0"><span class="toc-section-number">18.2</span> Murano (0.10.0)</a></li>
+<li><a href="#burano-0.11.0" id="toc-burano-0.11.0"><span class="toc-section-number">18.3</span> Burano (0.11.0)</a></li>
+<li><a href="#torcello-0.12.0" id="toc-torcello-0.12.0"><span class="toc-section-number">18.4</span> Torcello (0.12.0)</a></li>
+<li><a href="#cannaregio-1.1.0" id="toc-cannaregio-1.1.0"><span class="toc-section-number">18.5</span> Cannaregio (1.1.0)</a></li>
+<li><a href="#spinoza-1.0.0" id="toc-spinoza-1.0.0"><span class="toc-section-number">18.6</span> Spinoza (1.0.0)</a></li>
+<li><a href="#dorsoduro-0.14.0" id="toc-dorsoduro-0.14.0"><span class="toc-section-number">18.7</span> Dorsoduro (0.14.0)</a></li>
+<li><a href="#lido-0.13.0" id="toc-lido-0.13.0"><span class="toc-section-number">18.8</span> Lido (0.13.0)</a></li>
 </ul></li>
-<li><a href="#design-tradeoffs" id="toc-design-tradeoffs"><span class="toc-section-number">18</span> Design Tradeoffs</a></li>
-<li><a href="#roadmap" id="toc-roadmap"><span class="toc-section-number">19</span> Roadmap</a>
+<li><a href="#design-tradeoffs" id="toc-design-tradeoffs"><span class="toc-section-number">19</span> Design Tradeoffs</a></li>
+<li><a href="#roadmap" id="toc-roadmap"><span class="toc-section-number">20</span> Roadmap</a>
 <ul>
-<li><a href="#marciana-after-v1" id="toc-marciana-after-v1"><span class="toc-section-number">19.1</span> Marciana after v1</a></li>
-<li><a href="#broader-typesec-work" id="toc-broader-typesec-work"><span class="toc-section-number">19.2</span> Broader TypeSec work</a></li>
+<li><a href="#marciana-after-v1" id="toc-marciana-after-v1"><span class="toc-section-number">20.1</span> Marciana after v1</a></li>
+<li><a href="#broader-typesec-work" id="toc-broader-typesec-work"><span class="toc-section-number">20.2</span> Broader TypeSec work</a></li>
 </ul></li>
-<li><a href="#conclusion" id="toc-conclusion"><span class="toc-section-number">20</span> Conclusion</a></li>
+<li><a href="#conclusion" id="toc-conclusion"><span class="toc-section-number">21</span> Conclusion</a></li>
 </ul>
 </nav>
 <section class="cover-page image-cover" epub:type="titlepage">
@@ -454,7 +463,7 @@ crates (<code>ed25519-dalek</code>, <code>x25519-dalek</code>,
 <code>getrandom</code>).</p>
 <p>Grust is published on crates.io (<code>grust-graph</code>,
 <code>grust-cypher</code>, and <code>grust-sail</code> are at
-<code>0.24.1</code>). Spinoza pins the registry releases only, so a
+<code>0.24.1</code>). Cannaregio pins the registry releases only, so a
 Typesec checkout builds identically with or without a sibling
 <code>../grust</code> working copy, and a Grust checkout in
 mid-development can never leak into a Typesec build:</p>
@@ -1501,7 +1510,187 @@ claim reviewable: Lido delivers governed, persistent agent memory with a
 tested end-to-end proof, while durable identifiers, replica-safe replay,
 persistent ANN, assertion-level lineage, distributed cognition, and
 hosted operations remain named work with explicit acceptance gates.</p>
-<h1 data-number="10" id="typesec-integrations"><span class="header-section-number">10</span>
+<h1 data-number="10" id="does-a-hidden-match-take-a-place"><span class="header-section-number">10</span> Does a hidden match take a
+place?</h1>
+<p>Alice has three notes about espresso. The most recent one records a
+preference that only internal readers may see. The two earlier notes are
+public. A public reader asks for one result.</p>
+<p>If we take the newest note and then check its label, the answer is
+empty. Yesterday, before the new note existed, the reader saw a
+perfectly good public answer. What just gave away the existence of the
+private note?</p>
+<p>Try a second fix. Return a redacted stub. Now the reader knows that
+the private note contains the word <em>espresso</em>. The search itself
+revealed that fact. A listing of the space can acknowledge a record
+without saying which words it matches. A text query needs a stricter
+rule.</p>
+<h2 data-number="10.1" id="run-the-experiment"><span class="header-section-number">10.1</span> Run the experiment</h2>
+<p>Use TypeSec 1.1.0 with an OxCaml 5.4.0+ox switch and Dune 3.22 or
+newer. Install the libraries in the <a href="https://github.com/querygraph/typesec/blob/v1.1.0/oxcaml/README.md">OxCaml
+instructions</a> and the <code>aurox</code> 0.3.0 package from <a href="https://firstpair.org/read/vox/">The Vox Guide</a>. Vox is the
+name of the verifier and its command. The native module is
+<code>Aurox</code>. The running agents use an in-memory store. You can
+run both without a language model, proof assistant, network service or
+container.</p>
+<p>From the TypeSec checkout run</p>
+<div class="sourceCode" id="cb67"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a><span class="bu">eval</span> <span class="st">&quot;</span><span class="va">$(</span><span class="ex">opam</span> env <span class="at">--switch</span><span class="op">=</span>5.4.0+ox <span class="at">--set-switch</span><span class="va">)</span><span class="st">&quot;</span></span>
+<span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> oxcaml</span>
+<span id="cb67-3"><a href="#cb67-3" aria-hidden="true" tabindex="-1"></a><span class="ex">dune</span> exec examples/memory_agent/memory_agent.exe</span>
+<span id="cb67-4"><a href="#cb67-4" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">TYPESEC_VOX</span><span class="op">=</span>1</span>
+<span id="cb67-5"><a href="#cb67-5" aria-hidden="true" tabindex="-1"></a><span class="ex">dune</span> exec examples/vox_memory/vox_memory.exe</span>
+<span id="cb67-6"><a href="#cb67-6" aria-hidden="true" tabindex="-1"></a><span class="ex">dune</span> runtest examples/vox_memory vox/test</span></code></pre></div>
+<p>The first agent exercises the tool router. Try to write as a reader.
+The guard refuses. The keeper writes “Alice prefers espresso”. At
+internal clearance the keeper gets the text back. A public listing has
+zero hits and one redacted entry.</p>
+<p>The <a href="https://github.com/querygraph/typesec/blob/v1.1.0/oxcaml/examples/vox_memory/vox_memory.ml">second
+agent</a> writes C, then B. It searches before and after adding A.</p>
+<table>
+<thead>
+<tr>
+<th>Rank after insertion</th>
+<th>Note</th>
+<th>Label</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>A. Espresso preference</td>
+<td>Internal</td>
+</tr>
+<tr>
+<td>2</td>
+<td>B. Espresso beans</td>
+<td>Public</td>
+</tr>
+<tr>
+<td>3</td>
+<td>C. Espresso roast</td>
+<td>Public</td>
+</tr>
+</tbody>
+</table>
+<p>You should see these five lines.</p>
+<pre class="text"><code>Reader write denied
+Public listing returned B, C and one redacted stub
+Public text search returned B, with or without A
+Internal text search returned A
+Inline, fresh and pooled searches agree</code></pre>
+<p>Each successful read must emit one audit event. A read in Bob’s space
+with the capability for Alice must fail before the store sees a query.
+The agent checks both conditions. It compares the whole reply from a Vox
+vault with the ordinary sequential vault for limits zero, one, two, four
+and no limit.</p>
+<h2 data-number="10.2" id="put-vox-in-a-vault"><span class="header-section-number">10.2</span> Put Vox in a vault</h2>
+<p>Link <code>typesec</code>, <code>typesec.memory</code>,
+<code>typesec.vox</code> and <code>aurox</code>. Create the trusted
+store and policy engine as before. Choose the parallel selector when
+constructing the vault.</p>
+<div class="sourceCode" id="cb69"><pre class="sourceCode ocaml"><code class="sourceCode ocaml"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> parallel ?pool ~jobs ~grain () =</span>
+<span id="cb69-2"><a href="#cb69-2" aria-hidden="true" tabindex="-1"></a>  Typesec_vox.create_vault ?pool ~jobs ~grain store</span>
+<span id="cb69-3"><a href="#cb69-3" aria-hidden="true" tabindex="-1"></a>  |&gt; Typesec_memory.Vault.with_policy engine</span>
+<span id="cb69-4"><a href="#cb69-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb69-5"><a href="#cb69-5" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> vault = parallel ~jobs:<span class="dv">2</span> ~grain:<span class="dv">1</span> ()</span></code></pre></div>
+<p>Call <code>Vault.recall</code> with the same space, capability,
+query, context and typed clearance as before. The optional
+<code>pool</code> lets a single coordinator reuse workers within
+<code>Aurox.Parallel.with_pool</code>. Keep a pooled vault inside that
+scope. The example uses a tiny grain to give several workers a share of
+three records. Measure a useful grain on your own rankings.</p>
+<p>The vault checks the capability and policy. For a text or entity
+query, it asks the store for all ranked candidates. It supplies the same
+purpose, space, quarantine setting, validity time and retention clock to
+the selector and the final check. The <a href="https://github.com/querygraph/typesec/blob/v1.1.0/oxcaml/vox/typesec_vox.ml">adapter</a>
+freezes the ID, label and five facts per record. Workers receive no note
+text. They apply the following decision and ordered search.</p>
+<div class="sourceCode" id="cb70"><pre class="sourceCode ocaml"><code class="sourceCode ocaml"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> decide ceiling r =</span>
+<span id="cb70-2"><a href="#cb70-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">match</span> Verified.verdict r.inside r.unrestricted r.valid r.expired r.allowed <span class="kw">with</span></span>
+<span id="cb70-3"><a href="#cb70-3" aria-hidden="true" tabindex="-1"></a>  | Outside | Quarantined | Invalid | Expired | Denied -&gt; <span class="dt">None</span></span>
+<span id="cb70-4"><a href="#cb70-4" aria-hidden="true" tabindex="-1"></a>  | Visible -&gt;</span>
+<span id="cb70-5"><a href="#cb70-5" aria-hidden="true" tabindex="-1"></a>      <span class="kw">let</span> within, _ = Verified.labels r.level ceiling <span class="kw">in</span></span>
+<span id="cb70-6"><a href="#cb70-6" aria-hidden="true" tabindex="-1"></a>      <span class="co">(* Content-selected searches must suppress, even if reporting</span></span>
+<span id="cb70-7"><a href="#cb70-7" aria-hidden="true" tabindex="-1"></a><span class="co">         an above-clearance stub would be legal for a direct lookup. *)</span></span>
+<span id="cb70-8"><a href="#cb70-8" aria-hidden="true" tabindex="-1"></a>      <span class="kw">match</span> Verified.disclosure within <span class="kw">false</span> <span class="kw">with</span></span>
+<span id="cb70-9"><a href="#cb70-9" aria-hidden="true" tabindex="-1"></a>      | Reveal -&gt; <span class="dt">Some</span> r.id</span>
+<span id="cb70-10"><a href="#cb70-10" aria-hidden="true" tabindex="-1"></a>      | Suppress | Redact -&gt; <span class="dt">None</span></span>
+<span id="cb70-11"><a href="#cb70-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb70-12"><a href="#cb70-12" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> search ?pool ~jobs ~grain ~limit ~ceiling rows =</span>
+<span id="cb70-13"><a href="#cb70-13" aria-hidden="true" tabindex="-1"></a>  Aurox.Ordered.filter_map ?pool ~jobs ~grain ~limit (decide ceiling) rows</span></code></pre></div>
+<p>For A, the five tests pass and <code>within</code> is false. The
+second argument to <code>disclosure</code> is also false. It means the
+caller may not even report a hidden match. The answer is
+<code>Suppress</code>. For B and C the answer is <code>Reveal</code>.
+Ordered selection takes the prefix of <strong>visible IDs</strong>.
+Finishing C first cannot move it ahead of B.</p>
+<p>The vault scans the original snapshot in rank order to find each
+proposed ID. It checks eligibility and clearance again before releasing
+that record. A repeated ID requires a separate visible occurrence.
+Asking for a hidden, missing or out-of-order occurrence fails the read.
+A faulty selector could still omit B. We need a stronger property than
+checking each returned hit.</p>
+<h2 data-number="10.3" id="who-proves-the-order"><span class="header-section-number">10.3</span> Who proves the order?</h2>
+<p>The TypeSec developer writes the OxCaml decision above. Vox reads the
+typed matches, actual arguments and branches from a native build. It
+writes their representation and routine cases in AnTT. The library
+author has already proved how range collection restores rank order. The
+client proof connects this particular decision to that result. Its
+<code>source_hidden</code> theorem lets us insert invisible records
+anywhere in a fixed ranking without changing any visible prefix. We can
+choose different partitions and completion orders on the two sides.</p>
+<p>Try a smaller change first. Replace <code>false</code> in the
+disclosure call with <code>true</code>. For A the decision becomes
+<code>Redact</code>. The match still returns <code>None</code>. Every
+output line above would stay the same. The proof checks the disclosure
+action separately. Vox can report <code>V104</code> and the two
+different actions even though the list of IDs does not change.</p>
+<p>Vermod gives the author a choice of proof languages. Both routes must
+agree with the two files that ordinary builds use,
+<code>crates/typesec-memory/src/verified.rs</code> and
+<code>oxcaml/memory/verified.ml</code>.</p>
+<ul>
+<li>With <strong>slean and LeanOx</strong>, write the functions and laws
+in Lean. LeanOx checks the declarations. slean replays the export.
+Vermod generates Rust and OxCaml. The observers run both.</li>
+<li>With <strong>Rattle and Vox</strong>, write the three Rattle
+functions and their contracts. Write one specification in AnTT for both
+implementations. Rattle proves its contracts and a program checking
+every proposed answer. Vox checks the typed OxCaml tables and search
+caller. A short handwritten law joins the three table equalities. This
+route uses no Lean.</li>
+</ul>
+<p>Here is the shared rule for the three disclosure stamps. The author
+supplies the constructors in the order suppress, redact, reveal. The
+rule can then serve two languages with different names for the
+stamps.</p>
+<pre class="antt"><code>abbrev pub discloseBy : {A : Type 0} → A → A → A → Bool → Bool → A
+discloseBy argSuppress argRedact argReveal argFits argReport =
+  cond argFits argReveal (cond argReport argRedact argSuppress)</code></pre>
+<h2 data-number="10.4" id="reproduce-the-proofs"><span class="header-section-number">10.4</span> Reproduce the proofs</h2>
+<p>Follow the <a href="https://github.com/querygraph/typesec/blob/v1.1.0/docs/formal-verification.md">TypeSec
+verification setup</a> for the default pair and the <a href="https://github.com/querygraph/vermod/blob/9484a5e5cf72d64d06bd55fc7036d9dcd5ccc104/antt/README.md">Rattle
+and Vox setup</a> for the second. Rattle needs an existing compiler and
+Bazel on x86-64 Linux. Both AnTT tools must be available. The initial
+dependency check can take time. The driver reuses the compiler. From the
+repository root, choose a command.</p>
+<div class="sourceCode" id="cb72"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/verify_modules.py</span>
+<span id="cb72-2"><a href="#cb72-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/verify_modules.py <span class="at">--pair</span> rattle-vox</span>
+<span id="cb72-3"><a href="#cb72-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> scripts/verify_modules.py <span class="at">--pair</span> both</span></code></pre></div>
+<p>The last command compares 16 pairs of labels, 32 combinations of the
+five facts and four disclosure cases. Inspect
+<code>target/vermod-vox/check_rows.rt</code>. The forty-ninth call
+checks <code>disclosure(false, false)</code>. On a mismatch the program
+would return 49. Rattle must prove that it always returns zero. Inspect
+<code>target/vermod-vox/report.json</code> for the two AnTT kernels and
+the 82 claims on the Vox side. <a href="https://firstpair.org/read/vermod/">Verified Modules</a> follows a
+deliberately faulty row through both tools.</p>
+<p>What if the index drops B before either implementation sees it? Both
+could agree on the wrong answer. The proof starts with the ranking
+supplied to the selector and assumes truthful facts. The index,
+capability and policy checks, clock, metadata conversion, compilers,
+runtime and audit need their own evidence. Returning the same IDs says
+nothing about timing or logs.</p>
+<h1 data-number="11" id="typesec-integrations"><span class="header-section-number">11</span>
 <code>typesec-integrations</code></h1>
 <p>The integrations crate is intentionally outside
 <code>typesec-core</code>. Provider adapters need HTTP clients, JWT
@@ -1518,10 +1707,10 @@ did           DID documents, encrypted prompt envelopes, and Ollama bridge</code
 for production use plus <code>StaticHttpClient</code> and
 <code>RecordingHttpClient</code> for tests and examples. This lets the
 example exercise provider-like behavior without real credentials:</p>
-<div class="sourceCode" id="cb68"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> workos_http <span class="op">=</span> <span class="pp">StaticHttpClient::</span>new()<span class="op">.</span>with_response(</span>
-<span id="cb68-2"><a href="#cb68-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;https://api.workos.test/authorization/organization_memberships/user@example.com/check&quot;</span><span class="op">,</span></span>
-<span id="cb68-3"><a href="#cb68-3" aria-hidden="true" tabindex="-1"></a>    <span class="pp">json!</span>(<span class="op">{</span> <span class="st">&quot;authorized&quot;</span><span class="op">:</span> <span class="cn">true</span> <span class="op">}</span>)<span class="op">,</span></span>
-<span id="cb68-4"><a href="#cb68-4" aria-hidden="true" tabindex="-1"></a>)<span class="op">;</span></span></code></pre></div>
+<div class="sourceCode" id="cb74"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> workos_http <span class="op">=</span> <span class="pp">StaticHttpClient::</span>new()<span class="op">.</span>with_response(</span>
+<span id="cb74-2"><a href="#cb74-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;https://api.workos.test/authorization/organization_memberships/user@example.com/check&quot;</span><span class="op">,</span></span>
+<span id="cb74-3"><a href="#cb74-3" aria-hidden="true" tabindex="-1"></a>    <span class="pp">json!</span>(<span class="op">{</span> <span class="st">&quot;authorized&quot;</span><span class="op">:</span> <span class="cn">true</span> <span class="op">}</span>)<span class="op">,</span></span>
+<span id="cb74-4"><a href="#cb74-4" aria-hidden="true" tabindex="-1"></a>)<span class="op">;</span></span></code></pre></div>
 <p>The JWT module has two layers. <code>JwtAuthenticator</code>
 validates a token against a JWKS endpoint, issuer, audience, algorithm
 list, and expiry. Once a token is verified, <code>VerifiedSubject</code>
@@ -1536,8 +1725,8 @@ check:    project:write on project/proj_123</code></pre>
 <p>The Arcade module handles external tool authorization. It maps local
 resource ids to Arcade tool names and only allows execution when the
 provider reports a completed authorization:</p>
-<div class="sourceCode" id="cb70"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> arcade <span class="op">=</span> <span class="pp">ArcadeToolAuthEngine::</span>new(arcade_api_key)</span>
-<span id="cb70-2"><a href="#cb70-2" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span>with_tool_mapping(<span class="st">&quot;gmail/list&quot;</span><span class="op">,</span> <span class="st">&quot;Gmail.ListEmails&quot;</span>)<span class="op">;</span></span></code></pre></div>
+<div class="sourceCode" id="cb76"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb76-1"><a href="#cb76-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> arcade <span class="op">=</span> <span class="pp">ArcadeToolAuthEngine::</span>new(arcade_api_key)</span>
+<span id="cb76-2"><a href="#cb76-2" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span>with_tool_mapping(<span class="st">&quot;gmail/list&quot;</span><span class="op">,</span> <span class="st">&quot;Gmail.ListEmails&quot;</span>)<span class="op">;</span></span></code></pre></div>
 <p>The DID module handles decentralized identifiers and encrypted prompt
 envelopes. It exposes a resolver trait and a key-store trait so real DID
 methods and production cryptography can be added without changing the
@@ -1582,21 +1771,21 @@ outbound HTTP publisher can require an exfiltration capability.</p>
 single engine or build a composed engine from a primary and fallback.
 The default composed behavior is priority order: the primary decides
 unless it delegates.</p>
-<h1 data-number="11" id="rbac"><span class="header-section-number">11</span> RBAC</h1>
+<h1 data-number="12" id="rbac"><span class="header-section-number">12</span> RBAC</h1>
 <p>The <code>typesec-rbac</code> crate implements role-based access
 control from YAML. A policy has roles and assignments:</p>
-<div class="sourceCode" id="cb72"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a><span class="fu">roles</span><span class="kw">:</span></span>
-<span id="cb72-2"><a href="#cb72-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">name</span><span class="kw">:</span><span class="at"> analyst</span></span>
-<span id="cb72-3"><a href="#cb72-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">permissions</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">read</span><span class="kw">,</span><span class="at"> read_sensitive</span><span class="kw">]</span></span>
-<span id="cb72-4"><a href="#cb72-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">resources</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">&quot;reports/*&quot;</span><span class="kw">,</span><span class="at"> </span><span class="st">&quot;metrics/*&quot;</span><span class="kw">]</span></span>
-<span id="cb72-5"><a href="#cb72-5" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">name</span><span class="kw">:</span><span class="at"> admin</span></span>
-<span id="cb72-6"><a href="#cb72-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">inherits</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">analyst</span><span class="kw">]</span></span>
-<span id="cb72-7"><a href="#cb72-7" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">permissions</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">delete</span><span class="kw">,</span><span class="at"> delegate</span><span class="kw">]</span></span>
-<span id="cb72-8"><a href="#cb72-8" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">resources</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">&quot;*&quot;</span><span class="kw">]</span></span>
-<span id="cb72-9"><a href="#cb72-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb72-10"><a href="#cb72-10" aria-hidden="true" tabindex="-1"></a><span class="fu">assignments</span><span class="kw">:</span></span>
-<span id="cb72-11"><a href="#cb72-11" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">subject</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;agent:data-pipeline&quot;</span></span>
-<span id="cb72-12"><a href="#cb72-12" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">roles</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">analyst</span><span class="kw">]</span></span></code></pre></div>
+<div class="sourceCode" id="cb78"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a><span class="fu">roles</span><span class="kw">:</span></span>
+<span id="cb78-2"><a href="#cb78-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">name</span><span class="kw">:</span><span class="at"> analyst</span></span>
+<span id="cb78-3"><a href="#cb78-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">permissions</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">read</span><span class="kw">,</span><span class="at"> read_sensitive</span><span class="kw">]</span></span>
+<span id="cb78-4"><a href="#cb78-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">resources</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">&quot;reports/*&quot;</span><span class="kw">,</span><span class="at"> </span><span class="st">&quot;metrics/*&quot;</span><span class="kw">]</span></span>
+<span id="cb78-5"><a href="#cb78-5" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">name</span><span class="kw">:</span><span class="at"> admin</span></span>
+<span id="cb78-6"><a href="#cb78-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">inherits</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">analyst</span><span class="kw">]</span></span>
+<span id="cb78-7"><a href="#cb78-7" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">permissions</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">delete</span><span class="kw">,</span><span class="at"> delegate</span><span class="kw">]</span></span>
+<span id="cb78-8"><a href="#cb78-8" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">resources</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">&quot;*&quot;</span><span class="kw">]</span></span>
+<span id="cb78-9"><a href="#cb78-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb78-10"><a href="#cb78-10" aria-hidden="true" tabindex="-1"></a><span class="fu">assignments</span><span class="kw">:</span></span>
+<span id="cb78-11"><a href="#cb78-11" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">subject</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;agent:data-pipeline&quot;</span></span>
+<span id="cb78-12"><a href="#cb78-12" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">roles</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">analyst</span><span class="kw">]</span></span></code></pre></div>
 <p>The engine compiles this into subject grants. Role inheritance is
 flattened during construction, not recomputed from scratch at every
 check. A request then checks:</p>
@@ -1615,28 +1804,28 @@ Can agent:superuser delete anything?</code></pre>
 policy. This is one of the paths toward the larger promise: if a role is
 renamed in policy, code referring to the old typed role should fail to
 compile.</p>
-<h1 data-number="12" id="odrl"><span class="header-section-number">12</span> ODRL</h1>
+<h1 data-number="13" id="odrl"><span class="header-section-number">13</span> ODRL</h1>
 <p>The <code>typesec-odrl</code> crate implements a focused subset of
 the Open Digital Rights Language. ODRL is useful for AI agents because
 it can express obligations, prohibitions, and contextual
 constraints.</p>
 <p>A policy can say:</p>
-<div class="sourceCode" id="cb75"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a><span class="fu">policies</span><span class="kw">:</span></span>
-<span id="cb75-2"><a href="#cb75-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">uid</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;policy:ai-agent-001&quot;</span></span>
-<span id="cb75-3"><a href="#cb75-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> Set</span></span>
-<span id="cb75-4"><a href="#cb75-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">rules</span><span class="kw">:</span></span>
-<span id="cb75-5"><a href="#cb75-5" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- </span><span class="fu">type</span><span class="kw">:</span><span class="at"> permission</span></span>
-<span id="cb75-6"><a href="#cb75-6" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">assignee</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;agent:summarizer&quot;</span></span>
-<span id="cb75-7"><a href="#cb75-7" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">action</span><span class="kw">:</span><span class="at"> read</span></span>
-<span id="cb75-8"><a href="#cb75-8" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">target</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;asset:customer-data&quot;</span></span>
-<span id="cb75-9"><a href="#cb75-9" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">constraints</span><span class="kw">:</span></span>
-<span id="cb75-10"><a href="#cb75-10" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">- </span><span class="fu">leftOperand</span><span class="kw">:</span><span class="at"> purpose</span></span>
-<span id="cb75-11"><a href="#cb75-11" aria-hidden="true" tabindex="-1"></a><span class="at">            </span><span class="fu">operator</span><span class="kw">:</span><span class="at"> eq</span></span>
-<span id="cb75-12"><a href="#cb75-12" aria-hidden="true" tabindex="-1"></a><span class="at">            </span><span class="fu">rightOperand</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;analytics&quot;</span></span>
-<span id="cb75-13"><a href="#cb75-13" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- </span><span class="fu">type</span><span class="kw">:</span><span class="at"> prohibition</span></span>
-<span id="cb75-14"><a href="#cb75-14" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">assignee</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;agent:summarizer&quot;</span></span>
-<span id="cb75-15"><a href="#cb75-15" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">action</span><span class="kw">:</span><span class="at"> exfiltrate</span></span>
-<span id="cb75-16"><a href="#cb75-16" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">target</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;asset:customer-data&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb81"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb81-1"><a href="#cb81-1" aria-hidden="true" tabindex="-1"></a><span class="fu">policies</span><span class="kw">:</span></span>
+<span id="cb81-2"><a href="#cb81-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">- </span><span class="fu">uid</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;policy:ai-agent-001&quot;</span></span>
+<span id="cb81-3"><a href="#cb81-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> Set</span></span>
+<span id="cb81-4"><a href="#cb81-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">rules</span><span class="kw">:</span></span>
+<span id="cb81-5"><a href="#cb81-5" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- </span><span class="fu">type</span><span class="kw">:</span><span class="at"> permission</span></span>
+<span id="cb81-6"><a href="#cb81-6" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">assignee</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;agent:summarizer&quot;</span></span>
+<span id="cb81-7"><a href="#cb81-7" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">action</span><span class="kw">:</span><span class="at"> read</span></span>
+<span id="cb81-8"><a href="#cb81-8" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">target</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;asset:customer-data&quot;</span></span>
+<span id="cb81-9"><a href="#cb81-9" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">constraints</span><span class="kw">:</span></span>
+<span id="cb81-10"><a href="#cb81-10" aria-hidden="true" tabindex="-1"></a><span class="at">          </span><span class="kw">- </span><span class="fu">leftOperand</span><span class="kw">:</span><span class="at"> purpose</span></span>
+<span id="cb81-11"><a href="#cb81-11" aria-hidden="true" tabindex="-1"></a><span class="at">            </span><span class="fu">operator</span><span class="kw">:</span><span class="at"> eq</span></span>
+<span id="cb81-12"><a href="#cb81-12" aria-hidden="true" tabindex="-1"></a><span class="at">            </span><span class="fu">rightOperand</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;analytics&quot;</span></span>
+<span id="cb81-13"><a href="#cb81-13" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- </span><span class="fu">type</span><span class="kw">:</span><span class="at"> prohibition</span></span>
+<span id="cb81-14"><a href="#cb81-14" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">assignee</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;agent:summarizer&quot;</span></span>
+<span id="cb81-15"><a href="#cb81-15" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">action</span><span class="kw">:</span><span class="at"> exfiltrate</span></span>
+<span id="cb81-16"><a href="#cb81-16" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">target</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;asset:customer-data&quot;</span></span></code></pre></div>
 <p>This says the summarizer can read customer data for analytics, but
 cannot exfiltrate it. That distinction matters for agents because the
 same underlying data may be safe to summarize internally and unsafe to
@@ -1657,22 +1846,22 @@ result is allow. If no rule applies, the result is delegate.</p>
 policy UID, matched rule type, subject, action, target, verdict, and
 constraint evaluation results. This gives operators a reason trail, not
 just a final boolean.</p>
-<h1 data-number="13" id="macros"><span class="header-section-number">13</span> Macros</h1>
+<h1 data-number="14" id="macros"><span class="header-section-number">14</span> Macros</h1>
 <p>The <code>typesec-macro</code> crate sketches two
 developer-experience paths.</p>
 <p>The first is a derive macro:</p>
-<div class="sourceCode" id="cb77"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a><span class="at">#[</span>derive<span class="at">(</span>TypesecRole<span class="at">)]</span></span>
-<span id="cb77-2"><a href="#cb77-2" aria-hidden="true" tabindex="-1"></a><span class="at">#[</span>role<span class="at">(</span>permissions <span class="op">=</span> <span class="st">&quot;read,write&quot;</span><span class="op">,</span> resources <span class="op">=</span> <span class="st">&quot;code/*&quot;</span><span class="at">)]</span></span>
-<span id="cb77-3"><a href="#cb77-3" aria-hidden="true" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">struct</span> Engineer<span class="op">;</span></span></code></pre></div>
+<div class="sourceCode" id="cb83"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb83-1"><a href="#cb83-1" aria-hidden="true" tabindex="-1"></a><span class="at">#[</span>derive<span class="at">(</span>TypesecRole<span class="at">)]</span></span>
+<span id="cb83-2"><a href="#cb83-2" aria-hidden="true" tabindex="-1"></a><span class="at">#[</span>role<span class="at">(</span>permissions <span class="op">=</span> <span class="st">&quot;read,write&quot;</span><span class="op">,</span> resources <span class="op">=</span> <span class="st">&quot;code/*&quot;</span><span class="at">)]</span></span>
+<span id="cb83-3"><a href="#cb83-3" aria-hidden="true" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">struct</span> Engineer<span class="op">;</span></span></code></pre></div>
 <p>The second is an inline policy macro:</p>
-<div class="sourceCode" id="cb78"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a><span class="pp">policy!</span> <span class="op">{</span></span>
-<span id="cb78-2"><a href="#cb78-2" aria-hidden="true" tabindex="-1"></a>    role Analyst <span class="op">{</span></span>
-<span id="cb78-3"><a href="#cb78-3" aria-hidden="true" tabindex="-1"></a>        can [read<span class="op">,</span> read_sensitive] on [<span class="st">&quot;reports/*&quot;</span><span class="op">,</span> <span class="st">&quot;metrics/*&quot;</span>]<span class="op">;</span></span>
-<span id="cb78-4"><a href="#cb78-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb78-5"><a href="#cb78-5" aria-hidden="true" tabindex="-1"></a>    role LeadAnalyst extends Analyst <span class="op">{</span></span>
-<span id="cb78-6"><a href="#cb78-6" aria-hidden="true" tabindex="-1"></a>        can [write] on [<span class="st">&quot;reports/drafts/*&quot;</span>]<span class="op">;</span></span>
-<span id="cb78-7"><a href="#cb78-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb78-8"><a href="#cb78-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb84"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb84-1"><a href="#cb84-1" aria-hidden="true" tabindex="-1"></a><span class="pp">policy!</span> <span class="op">{</span></span>
+<span id="cb84-2"><a href="#cb84-2" aria-hidden="true" tabindex="-1"></a>    role Analyst <span class="op">{</span></span>
+<span id="cb84-3"><a href="#cb84-3" aria-hidden="true" tabindex="-1"></a>        can [read<span class="op">,</span> read_sensitive] on [<span class="st">&quot;reports/*&quot;</span><span class="op">,</span> <span class="st">&quot;metrics/*&quot;</span>]<span class="op">;</span></span>
+<span id="cb84-4"><a href="#cb84-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb84-5"><a href="#cb84-5" aria-hidden="true" tabindex="-1"></a>    role LeadAnalyst extends Analyst <span class="op">{</span></span>
+<span id="cb84-6"><a href="#cb84-6" aria-hidden="true" tabindex="-1"></a>        can [write] on [<span class="st">&quot;reports/drafts/*&quot;</span>]<span class="op">;</span></span>
+<span id="cb84-7"><a href="#cb84-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb84-8"><a href="#cb84-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p><code>extends</code> flattens inherited permissions and resource
 patterns at macro expansion time, matching the RBAC YAML model while
 keeping the generated <code>Role</code> impls as simple static
@@ -1681,7 +1870,7 @@ slices.</p>
 policy-engine minting. The macros are there to make typed policy
 declarations less tedious and to give future generated code a natural
 shape.</p>
-<h1 data-number="14" id="cli"><span class="header-section-number">14</span> CLI</h1>
+<h1 data-number="15" id="cli"><span class="header-section-number">15</span> CLI</h1>
 <p>The CLI is the bridge for humans, scripts, and non-Rust agents. It
 has four commands:</p>
 <pre class="text"><code>validate   parse and validate a policy YAML file
@@ -1690,22 +1879,22 @@ generate   emit typed Rust code from an RBAC policy
 run        simulate agent execution under policy</code></pre>
 <p>The <code>check</code> command is especially important because it
 makes Typesec usable from Python or shell without native bindings:</p>
-<div class="sourceCode" id="cb80"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb80-1"><a href="#cb80-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> run <span class="at">-q</span> <span class="at">-p</span> typesec-cli <span class="at">--</span> check <span class="dt">\</span></span>
-<span id="cb80-2"><a href="#cb80-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--policy</span> policies/rbac-example.yaml <span class="dt">\</span></span>
-<span id="cb80-3"><a href="#cb80-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--subject</span> agent:data-pipeline <span class="dt">\</span></span>
-<span id="cb80-4"><a href="#cb80-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--action</span> read <span class="dt">\</span></span>
-<span id="cb80-5"><a href="#cb80-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--resource</span> reports/q1</span></code></pre></div>
+<div class="sourceCode" id="cb86"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb86-1"><a href="#cb86-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> run <span class="at">-q</span> <span class="at">-p</span> typesec-cli <span class="at">--</span> check <span class="dt">\</span></span>
+<span id="cb86-2"><a href="#cb86-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--policy</span> policies/rbac-example.yaml <span class="dt">\</span></span>
+<span id="cb86-3"><a href="#cb86-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--subject</span> agent:data-pipeline <span class="dt">\</span></span>
+<span id="cb86-4"><a href="#cb86-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--action</span> read <span class="dt">\</span></span>
+<span id="cb86-5"><a href="#cb86-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--resource</span> reports/q1</span></code></pre></div>
 <p>An allow exits successfully and prints an allow result. A deny exits
 with status <code>1</code>. A delegate exits with status <code>2</code>.
 That makes the command a simple policy oracle for external tools.</p>
 <p>For agent wrappers that should not parse human output, the same check
 can emit JSON:</p>
-<div class="sourceCode" id="cb81"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb81-1"><a href="#cb81-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> run <span class="at">-q</span> <span class="at">-p</span> typesec-cli <span class="at">--</span> check <span class="dt">\</span></span>
-<span id="cb81-2"><a href="#cb81-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--policy</span> policies/rbac-example.yaml <span class="dt">\</span></span>
-<span id="cb81-3"><a href="#cb81-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--subject</span> agent:data-pipeline <span class="dt">\</span></span>
-<span id="cb81-4"><a href="#cb81-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--action</span> read <span class="dt">\</span></span>
-<span id="cb81-5"><a href="#cb81-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--resource</span> reports/q1 <span class="dt">\</span></span>
-<span id="cb81-6"><a href="#cb81-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--json</span></span></code></pre></div>
+<div class="sourceCode" id="cb87"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb87-1"><a href="#cb87-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> run <span class="at">-q</span> <span class="at">-p</span> typesec-cli <span class="at">--</span> check <span class="dt">\</span></span>
+<span id="cb87-2"><a href="#cb87-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--policy</span> policies/rbac-example.yaml <span class="dt">\</span></span>
+<span id="cb87-3"><a href="#cb87-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--subject</span> agent:data-pipeline <span class="dt">\</span></span>
+<span id="cb87-4"><a href="#cb87-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--action</span> read <span class="dt">\</span></span>
+<span id="cb87-5"><a href="#cb87-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--resource</span> reports/q1 <span class="dt">\</span></span>
+<span id="cb87-6"><a href="#cb87-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--json</span></span></code></pre></div>
 <p>That prints a stable decision object with fields such as
 <code>decision</code>, <code>allowed</code>, <code>subject</code>,
 <code>action</code>, <code>resource</code>, and the detected
@@ -1716,43 +1905,43 @@ and shell agents.</p>
 <p>The format is detected from YAML shape unless
 <code>--format rbac</code> or <code>--format odrl</code> is passed
 explicitly. ODRL checks can receive a purpose:</p>
-<div class="sourceCode" id="cb82"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb82-1"><a href="#cb82-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> run <span class="at">-q</span> <span class="at">-p</span> typesec-cli <span class="at">--</span> check <span class="dt">\</span></span>
-<span id="cb82-2"><a href="#cb82-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--policy</span> policies/odrl-example.yaml <span class="dt">\</span></span>
-<span id="cb82-3"><a href="#cb82-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--subject</span> agent:summarizer <span class="dt">\</span></span>
-<span id="cb82-4"><a href="#cb82-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--action</span> read <span class="dt">\</span></span>
-<span id="cb82-5"><a href="#cb82-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--resource</span> customer-data <span class="dt">\</span></span>
-<span id="cb82-6"><a href="#cb82-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--purpose</span> analytics</span></code></pre></div>
+<div class="sourceCode" id="cb88"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb88-1"><a href="#cb88-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> run <span class="at">-q</span> <span class="at">-p</span> typesec-cli <span class="at">--</span> check <span class="dt">\</span></span>
+<span id="cb88-2"><a href="#cb88-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--policy</span> policies/odrl-example.yaml <span class="dt">\</span></span>
+<span id="cb88-3"><a href="#cb88-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--subject</span> agent:summarizer <span class="dt">\</span></span>
+<span id="cb88-4"><a href="#cb88-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--action</span> read <span class="dt">\</span></span>
+<span id="cb88-5"><a href="#cb88-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--resource</span> customer-data <span class="dt">\</span></span>
+<span id="cb88-6"><a href="#cb88-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--purpose</span> analytics</span></code></pre></div>
 <p>The Python tests exercise both the exit-code boundary and the JSON
 boundary, so the CLI contract is checked from the same subprocess seam
 that non-Rust agents use.</p>
 <p><code>typesec run</code> can also execute a multi-agent scenario
 file:</p>
-<div class="sourceCode" id="cb83"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb83-1"><a href="#cb83-1" aria-hidden="true" tabindex="-1"></a><span class="fu">scenario</span><span class="kw">:</span></span>
-<span id="cb83-2"><a href="#cb83-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">name</span><span class="kw">:</span><span class="at"> rbac smoke</span></span>
-<span id="cb83-3"><a href="#cb83-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">policy</span><span class="kw">:</span><span class="at"> ./policies/rbac-example.yaml</span></span>
-<span id="cb83-4"><a href="#cb83-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">format</span><span class="kw">:</span><span class="at"> rbac</span></span>
-<span id="cb83-5"><a href="#cb83-5" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">steps</span><span class="kw">:</span></span>
-<span id="cb83-6"><a href="#cb83-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="fu">agent</span><span class="kw">:</span><span class="at"> agent:data-pipeline</span></span>
-<span id="cb83-7"><a href="#cb83-7" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">action</span><span class="kw">:</span><span class="at"> read</span></span>
-<span id="cb83-8"><a href="#cb83-8" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">resource</span><span class="kw">:</span><span class="at"> reports/q1</span></span>
-<span id="cb83-9"><a href="#cb83-9" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">expect</span><span class="kw">:</span><span class="at"> allow</span></span>
-<span id="cb83-10"><a href="#cb83-10" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="fu">agent</span><span class="kw">:</span><span class="at"> agent:data-pipeline</span></span>
-<span id="cb83-11"><a href="#cb83-11" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">action</span><span class="kw">:</span><span class="at"> write</span></span>
-<span id="cb83-12"><a href="#cb83-12" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">resource</span><span class="kw">:</span><span class="at"> reports/q1</span></span>
-<span id="cb83-13"><a href="#cb83-13" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">expect</span><span class="kw">:</span><span class="at"> deny</span></span></code></pre></div>
+<div class="sourceCode" id="cb89"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb89-1"><a href="#cb89-1" aria-hidden="true" tabindex="-1"></a><span class="fu">scenario</span><span class="kw">:</span></span>
+<span id="cb89-2"><a href="#cb89-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">name</span><span class="kw">:</span><span class="at"> rbac smoke</span></span>
+<span id="cb89-3"><a href="#cb89-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">policy</span><span class="kw">:</span><span class="at"> ./policies/rbac-example.yaml</span></span>
+<span id="cb89-4"><a href="#cb89-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">format</span><span class="kw">:</span><span class="at"> rbac</span></span>
+<span id="cb89-5"><a href="#cb89-5" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">steps</span><span class="kw">:</span></span>
+<span id="cb89-6"><a href="#cb89-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="fu">agent</span><span class="kw">:</span><span class="at"> agent:data-pipeline</span></span>
+<span id="cb89-7"><a href="#cb89-7" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">action</span><span class="kw">:</span><span class="at"> read</span></span>
+<span id="cb89-8"><a href="#cb89-8" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">resource</span><span class="kw">:</span><span class="at"> reports/q1</span></span>
+<span id="cb89-9"><a href="#cb89-9" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">expect</span><span class="kw">:</span><span class="at"> allow</span></span>
+<span id="cb89-10"><a href="#cb89-10" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">- </span><span class="fu">agent</span><span class="kw">:</span><span class="at"> agent:data-pipeline</span></span>
+<span id="cb89-11"><a href="#cb89-11" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">action</span><span class="kw">:</span><span class="at"> write</span></span>
+<span id="cb89-12"><a href="#cb89-12" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">resource</span><span class="kw">:</span><span class="at"> reports/q1</span></span>
+<span id="cb89-13"><a href="#cb89-13" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">expect</span><span class="kw">:</span><span class="at"> deny</span></span></code></pre></div>
 <p>Run it with:</p>
-<div class="sourceCode" id="cb84"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb84-1"><a href="#cb84-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> run <span class="at">-q</span> <span class="at">-p</span> typesec-cli <span class="at">--</span> run <span class="at">--scenario</span> scenario.yaml</span></code></pre></div>
+<div class="sourceCode" id="cb90"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb90-1"><a href="#cb90-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> run <span class="at">-q</span> <span class="at">-p</span> typesec-cli <span class="at">--</span> run <span class="at">--scenario</span> scenario.yaml</span></code></pre></div>
 <p>The trace authenticates each listed agent with the local simulation
 token, checks the requested action/resource pair, and prints whether
 each optional <code>expect</code> value matched the actual
 <code>allow</code>, <code>deny</code>, or <code>delegate</code> result.
 Any expectation mismatch makes the command exit nonzero after printing
 the trace.</p>
-<h1 data-number="15" id="examples"><span class="header-section-number">15</span> Examples</h1>
+<h1 data-number="16" id="examples"><span class="header-section-number">16</span> Examples</h1>
 <p>Typesec includes examples at several layers: pure Rust RBAC, pure
 Rust ODRL, OAuth-provider integration, and company-graph integrations
 that show how an agent tool boundary might look in a larger system.</p>
-<h2 data-number="15.1" id="rbac-agent"><span class="header-section-number">15.1</span> RBAC Agent</h2>
+<h2 data-number="16.1" id="rbac-agent"><span class="header-section-number">16.1</span> RBAC Agent</h2>
 <p>The RBAC example shows an authenticated agent requesting a capability
 and then executing a protected action. The interesting part is not the
 business object. The interesting part is the call shape: the protected
@@ -1767,12 +1956,12 @@ it to a length digest while it remains opaque, denies declassification
 for the ordinary analyst, and then allows a
 <code>privacy_reviewer</code> role to declassify the digest after policy
 mints <code>Capability&lt;CanDeclassify, GenericResource&gt;</code>.</p>
-<h2 data-number="15.2" id="odrl-agent"><span class="header-section-number">15.2</span> ODRL Agent</h2>
+<h2 data-number="16.2" id="odrl-agent"><span class="header-section-number">16.2</span> ODRL Agent</h2>
 <p>The ODRL example demonstrates contextual policy. Purpose matters. A
 read for analytics may be allowed while a read for billing delegates or
 denies. An exfiltration action can be prohibited even if a different
 action on the same target is allowed.</p>
-<h2 data-number="15.3" id="oauth-provider-integrations"><span class="header-section-number">15.3</span> OAuth Provider
+<h2 data-number="16.3" id="oauth-provider-integrations"><span class="header-section-number">16.3</span> OAuth Provider
 Integrations</h2>
 <p>The provider integration example is the concrete demonstration of the
 Arcade and WorkOS architecture described above. It does not require live
@@ -1780,14 +1969,14 @@ provider credentials. Instead, it uses <code>StaticHttpClient</code> to
 stand in for WorkOS and Arcade responses while still exercising the same
 policy-engine and capability-minting path.</p>
 <p>Run it with:</p>
-<div class="sourceCode" id="cb85"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb85-1"><a href="#cb85-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> run <span class="at">-p</span> typesec-cli <span class="at">--example</span> provider_integrations</span></code></pre></div>
+<div class="sourceCode" id="cb91"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb91-1"><a href="#cb91-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> run <span class="at">-p</span> typesec-cli <span class="at">--example</span> provider_integrations</span></code></pre></div>
 <p>The example composes three engines:</p>
-<div class="sourceCode" id="cb86"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb86-1"><a href="#cb86-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> engine <span class="op">=</span> <span class="pp">PolicyEngineBuilder::</span>new()</span>
-<span id="cb86-2"><a href="#cb86-2" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span>add_engine(jwt_claims)</span>
-<span id="cb86-3"><a href="#cb86-3" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span>add_engine(workos)</span>
-<span id="cb86-4"><a href="#cb86-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span>add_engine(arcade)</span>
-<span id="cb86-5"><a href="#cb86-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span>strategy(<span class="pp">CombineStrategy::</span>PriorityOrder)</span>
-<span id="cb86-6"><a href="#cb86-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span>build()<span class="op">;</span></span></code></pre></div>
+<div class="sourceCode" id="cb92"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb92-1"><a href="#cb92-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> engine <span class="op">=</span> <span class="pp">PolicyEngineBuilder::</span>new()</span>
+<span id="cb92-2"><a href="#cb92-2" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span>add_engine(jwt_claims)</span>
+<span id="cb92-3"><a href="#cb92-3" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span>add_engine(workos)</span>
+<span id="cb92-4"><a href="#cb92-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span>add_engine(arcade)</span>
+<span id="cb92-5"><a href="#cb92-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span>strategy(<span class="pp">CombineStrategy::</span>PriorityOrder)</span>
+<span id="cb92-6"><a href="#cb92-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span>build()<span class="op">;</span></span></code></pre></div>
 <p>The flow demonstrates three grants:</p>
 <pre class="text"><code>read org/acme              allowed from JWT claims
 write project/proj_123     delegated to mocked WorkOS FGA
@@ -1797,7 +1986,7 @@ execute Gmail.ListEmails   delegated to mocked Arcade tool auth</code></pre>
 piece of the example: after the provider engines allow the tool
 execution, Typesec still requires the local tool implementation to
 receive the typed execute capability before it can run.</p>
-<h2 data-number="15.4" id="company-graph-with-grust-and-sail"><span class="header-section-number">15.4</span> Company Graph with Grust and
+<h2 data-number="16.4" id="company-graph-with-grust-and-sail"><span class="header-section-number">16.4</span> Company Graph with Grust and
 Sail</h2>
 <p>The company graph example is the most complete integration. It models
 a company hierarchy:</p>
@@ -1826,12 +2015,12 @@ one structural typed-table column instead of creating a duplicate
 unqualified field. Typesec records this evidence without maintaining a
 second Sail source pin.</p>
 <p>The import shape is:</p>
-<div class="sourceCode" id="cb90"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb90-1"><a href="#cb90-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">grust::prelude::</span><span class="op">*;</span></span>
-<span id="cb90-2"><a href="#cb90-2" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">grust_sail::</span><span class="op">{</span>SailConfig<span class="op">,</span> SailGraphStore<span class="op">};</span></span></code></pre></div>
+<div class="sourceCode" id="cb96"><pre class="sourceCode rust"><code class="sourceCode rust"><span id="cb96-1"><a href="#cb96-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">grust::prelude::</span><span class="op">*;</span></span>
+<span id="cb96-2"><a href="#cb96-2" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">grust_sail::</span><span class="op">{</span>SailConfig<span class="op">,</span> SailGraphStore<span class="op">};</span></span></code></pre></div>
 <p>The prelude pulls in the core graph types; the Sail adapter types
 (<code>SailConfig</code>, <code>SailGraphStore</code>) come from the
 separate <code>grust-sail</code> crate.</p>
-<h2 data-number="15.5" id="python-langchain-style-tool-gating"><span class="header-section-number">15.5</span> Python LangChain-Style Tool
+<h2 data-number="16.5" id="python-langchain-style-tool-gating"><span class="header-section-number">16.5</span> Python LangChain-Style Tool
 Gating</h2>
 <p>The Python example is intentionally self-contained. It does not
 require LangChain to be installed and it does not call an LLM. Instead,
@@ -1848,7 +2037,7 @@ the graph mutates.</p>
 <p>This is not as strong as Rust’s type-level API, because Python cannot
 enforce the same phantom-type proof. But it gives Python systems a
 practical, testable gate today.</p>
-<h1 data-number="16" id="tests-and-validation"><span class="header-section-number">16</span> Tests and Validation</h1>
+<h1 data-number="17" id="tests-and-validation"><span class="header-section-number">17</span> Tests and Validation</h1>
 <p>The repository has tests at several levels.</p>
 <p>Core unit tests check that capabilities carry the right subject and
 resource, that read and write capability types differ, and that denied
@@ -1896,22 +2085,22 @@ in for the post-v1 replica, persistent-ANN, assertion-lineage, or
 hosted-operations gates.</p>
 <p>Benchmark and fuzz tooling cover the hot paths and parser
 boundaries:</p>
-<div class="sourceCode" id="cb93"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb93-1"><a href="#cb93-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> bench <span class="at">-p</span> typesec-core <span class="at">--bench</span> policy_check</span>
-<span id="cb93-2"><a href="#cb93-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> bench <span class="at">-p</span> typesec-rbac <span class="at">--bench</span> rbac_check</span>
-<span id="cb93-3"><a href="#cb93-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> bench <span class="at">-p</span> typesec-odrl <span class="at">--bench</span> odrl_check</span>
-<span id="cb93-4"><a href="#cb93-4" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> fuzz run rbac_yaml <span class="at">--</span> <span class="at">-max_total_time</span><span class="op">=</span>300</span>
-<span id="cb93-5"><a href="#cb93-5" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> fuzz run odrl_yaml <span class="at">--</span> <span class="at">-max_total_time</span><span class="op">=</span>300</span></code></pre></div>
+<div class="sourceCode" id="cb99"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb99-1"><a href="#cb99-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> bench <span class="at">-p</span> typesec-core <span class="at">--bench</span> policy_check</span>
+<span id="cb99-2"><a href="#cb99-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> bench <span class="at">-p</span> typesec-rbac <span class="at">--bench</span> rbac_check</span>
+<span id="cb99-3"><a href="#cb99-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> bench <span class="at">-p</span> typesec-odrl <span class="at">--bench</span> odrl_check</span>
+<span id="cb99-4"><a href="#cb99-4" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> fuzz run rbac_yaml <span class="at">--</span> <span class="at">-max_total_time</span><span class="op">=</span>300</span>
+<span id="cb99-5"><a href="#cb99-5" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> fuzz run odrl_yaml <span class="at">--</span> <span class="at">-max_total_time</span><span class="op">=</span>300</span></code></pre></div>
 <p>The workspace-level verification surface remains:</p>
-<div class="sourceCode" id="cb94"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb94-1"><a href="#cb94-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> check <span class="at">--workspace</span></span>
-<span id="cb94-2"><a href="#cb94-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> test <span class="at">--workspace</span></span>
-<span id="cb94-3"><a href="#cb94-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> check <span class="at">-p</span> typesec-cli <span class="at">--example</span> provider_integrations</span>
-<span id="cb94-4"><a href="#cb94-4" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> run <span class="at">-q</span> <span class="at">-p</span> typesec-cli <span class="at">--example</span> provider_integrations</span></code></pre></div>
+<div class="sourceCode" id="cb100"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb100-1"><a href="#cb100-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> check <span class="at">--workspace</span></span>
+<span id="cb100-2"><a href="#cb100-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> test <span class="at">--workspace</span></span>
+<span id="cb100-3"><a href="#cb100-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> check <span class="at">-p</span> typesec-cli <span class="at">--example</span> provider_integrations</span>
+<span id="cb100-4"><a href="#cb100-4" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> run <span class="at">-q</span> <span class="at">-p</span> typesec-cli <span class="at">--example</span> provider_integrations</span></code></pre></div>
 <p>The Grust/Sail example has its own focused check:</p>
-<div class="sourceCode" id="cb95"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb95-1"><a href="#cb95-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> check <span class="at">-p</span> typesec-cli <span class="at">--example</span> company_graph_grust_sail</span></code></pre></div>
+<div class="sourceCode" id="cb101"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb101-1"><a href="#cb101-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> check <span class="at">-p</span> typesec-cli <span class="at">--example</span> company_graph_grust_sail</span></code></pre></div>
 <p>The release process runs these checks together with all-feature,
 Python, WASM, memory-conformance, and book validators before a tag or
 package publication.</p>
-<h1 data-number="17" id="what-we-improved"><span class="header-section-number">17</span> What We Improved</h1>
+<h1 data-number="18" id="what-we-improved"><span class="header-section-number">18</span> What We Improved</h1>
 <p>The archived improvement notes in
 <code>docs/completed/improvements.md</code> record a useful snapshot of
 the early engineering work.</p>
@@ -1983,7 +2172,7 @@ service edge; and qg-python owns the agent-facing capability objects.
 The end-to-end proof now survives a service restart and denies a
 differently authorized subject without exposing signing material to
 model context.</p>
-<h2 data-number="17.1" id="rialto-0.9.0"><span class="header-section-number">17.1</span> Rialto (0.9.0)</h2>
+<h2 data-number="18.1" id="rialto-0.9.0"><span class="header-section-number">18.1</span> Rialto (0.9.0)</h2>
 <p>The Rialto release — the first of a Venetian-landmark release line —
 is a workspace-wide pass for human reviewability and a round of security
 and correctness hardening. Every Rust source file was brought under
@@ -2005,14 +2194,14 @@ instead of vanishing, and every matched permission is recorded. The CLI
 <code>run</code> command now reflects its decision in the exit code, and
 a GitHub Actions pipeline runs formatting, clippy, tests, and a
 benchmark smoke step on every change.</p>
-<h2 data-number="17.2" id="murano-0.10.0"><span class="header-section-number">17.2</span> Murano (0.10.0)</h2>
+<h2 data-number="18.2" id="murano-0.10.0"><span class="header-section-number">18.2</span> Murano (0.10.0)</h2>
 <p>The Murano release — the second Venetian landmark in the line —
 tracks the Grust <strong>0.11.0 (Crab)</strong> dependency. The upgrade
 is source-compatible: the workspace builds and the full test suite
 passes with no changes to the typesec crates, so Murano is a
 dependency-tracking and version-bump release. The codename pool and the
 release-cutting checklist now live in <code>RELEASES.md</code>.</p>
-<h2 data-number="17.3" id="burano-0.11.0"><span class="header-section-number">17.3</span> Burano (0.11.0)</h2>
+<h2 data-number="18.3" id="burano-0.11.0"><span class="header-section-number">18.3</span> Burano (0.11.0)</h2>
 <p>The Burano release — the third Venetian landmark — is a
 workspace-wide quality, DRY, and test-coverage pass (the codebase was
 already free of monolithic files), adding roughly forty tests. Glob
@@ -2033,7 +2222,7 @@ was hardened to never seed its validator from the token’s own
 <code>alg</code> header, and the public error types
 (<code>CapabilityError</code>, <code>AgentError</code>,
 <code>TaskError</code>) are now nameable by callers.</p>
-<h2 data-number="17.4" id="torcello-0.12.0"><span class="header-section-number">17.4</span> Torcello (0.12.0)</h2>
+<h2 data-number="18.4" id="torcello-0.12.0"><span class="header-section-number">18.4</span> Torcello (0.12.0)</h2>
 <p>Torcello made Typesec an interoperability layer for agent tools. The
 deny-by-default guard normalizes OpenAI, Anthropic, LangChain, Pydantic
 AI, and MCP calls; the CLI adds MCP and streaming-proxy gateways; signed
@@ -2043,7 +2232,13 @@ policy-aware tool listing, replayable decision logs,
 typestate carry the same authority contract across Rust, Python, and
 WASM. Torcello also moves the graph substrate to Grust <strong>0.12.0,
 Lobster</strong>.</p>
-<h2 data-number="17.5" id="spinoza-1.0.0"><span class="header-section-number">17.5</span> Spinoza (1.0.0)</h2>
+<h2 data-number="18.5" id="cannaregio-1.1.0"><span class="header-section-number">18.5</span> Cannaregio (1.1.0)</h2>
+<p>An optional Vox selector runs inside the OxCaml vault for text and
+entity queries. The agent example checks a visible prefix before and
+after adding a hidden match. Vermod can compare the existing Lean proofs
+with Rattle and Vox on all 52 decisions. The ordinary Rust and OxCaml
+builds keep their native tables.</p>
+<h2 data-number="18.6" id="spinoza-1.0.0"><span class="header-section-number">18.6</span> Spinoza (1.0.0)</h2>
 <p>The Rust and OxCaml vaults now share two Verified Modules. Their Lean
 contracts specify label ordering, joins, record eligibility and
 disclosure. Vermod checks the proofs and generates both implementations.
@@ -2054,7 +2249,7 @@ stub.</p>
 <p>The Python package loads the OxCaml runtime with ctypes. The OxCaml
 CLI and libraries are packaged together for opam. The Rust workspace
 uses Rust 1.100.1 and the Grust 0.24.1 registry releases.</p>
-<h2 data-number="17.6" id="dorsoduro-0.14.0"><span class="header-section-number">17.6</span> Dorsoduro (0.14.0)</h2>
+<h2 data-number="18.7" id="dorsoduro-0.14.0"><span class="header-section-number">18.7</span> Dorsoduro (0.14.0)</h2>
 <p>Dorsoduro is the alignment release. It moves the graph substrate to
 Grust <strong>0.13.0, Prawn</strong> — the first Grust line in which
 every publishable crate ships in lockstep — and it folds in the
@@ -2070,7 +2265,7 @@ LakeCat’s Apache Ossie publication path consumes.</p>
 <code>path</code> dependencies on a sibling Grust checkout. Registry
 versions are the only build input, so the release proof is reproducible
 from crates.io alone.</p>
-<h2 data-number="17.7" id="lido-0.13.0"><span class="header-section-number">17.7</span> Lido (0.13.0)</h2>
+<h2 data-number="18.8" id="lido-0.13.0"><span class="header-section-number">18.8</span> Lido (0.13.0)</h2>
 <p>Lido is the Marciana release. It adds <code>typesec-memory</code> as
 workspace member eleven and treats memory as an ordinary governed
 resource with separate read, write, and delete capabilities. The shipped
@@ -2087,7 +2282,7 @@ product: durable ids, cross-replica replay, persistent ANN,
 assertion-level lineage, mandatory declassification promotion,
 distributed cognition, and hosted multi-tenant operations remain post-v1
 work.</p>
-<h1 data-number="18" id="design-tradeoffs"><span class="header-section-number">18</span> Design Tradeoffs</h1>
+<h1 data-number="19" id="design-tradeoffs"><span class="header-section-number">19</span> Design Tradeoffs</h1>
 <p>Typesec deliberately separates runtime policy from compile-time
 proof. This is a tradeoff.</p>
 <p>Putting all policy in types would be too rigid. Real policies come
@@ -2142,14 +2337,14 @@ pretending to be a full language-level IFC system. The type-level
 <code>Join</code> lattice is intentionally small and sealed. That keeps
 the model reviewable, while still giving examples a real opaque value
 that can be transformed before explicit reveal or declassification.</p>
-<h1 data-number="19" id="roadmap"><span class="header-section-number">19</span> Roadmap</h1>
+<h1 data-number="20" id="roadmap"><span class="header-section-number">20</span> Roadmap</h1>
 <p>Lido closes the Marciana v1 milestone rather than moving it forward
 as an ever-receding roadmap item. The non-regression rules remain: every
 backend still goes through the vault, every optimization returns
 candidate ids rather than content, every cognitive worker returns an
 inert proposal, and no hosted layer weakens capability, purpose,
 clearance, quarantine, or deletion semantics.</p>
-<h2 data-number="19.1" id="marciana-after-v1"><span class="header-section-number">19.1</span> Marciana after v1</h2>
+<h2 data-number="20.1" id="marciana-after-v1"><span class="header-section-number">20.1</span> Marciana after v1</h2>
 <p>Marciana is now an accepted standalone project in the QueryGraph
 stack, with its extraction in progress. That project owns the native
 <code>remember</code>, <code>recall</code>, <code>improve</code>, and
@@ -2174,7 +2369,7 @@ capabilities that belong to this trust kernel are implemented and
 verified here, then consumed through a released version or exact
 compatible revision. Cognee remains design inspiration only, not a
 runtime, store, adapter, or API compatibility target.</p>
-<h2 data-number="19.2" id="broader-typesec-work"><span class="header-section-number">19.2</span> Broader TypeSec work</h2>
+<h2 data-number="20.2" id="broader-typesec-work"><span class="header-section-number">20.2</span> Broader TypeSec work</h2>
 <p>Outside memory, the same direction continues: propagate revocation
 across a fleet instead of relying on an in-process epoch; version the
 machine-readable decision schema; compile generated policy types into
@@ -2183,7 +2378,7 @@ or HPKE, and KMS/HSM support; and add opt-in live provider smoke tests
 while retaining deterministic mocked CI. Those changes should remain in
 their owning crates rather than turning <code>typesec-core</code> into a
 provider, database, or transport framework.</p>
-<h1 data-number="20" id="conclusion"><span class="header-section-number">20</span> Conclusion</h1>
+<h1 data-number="21" id="conclusion"><span class="header-section-number">21</span> Conclusion</h1>
 <p>Typesec is a small system with a sharp idea: authorization should not
 only be a runtime answer. For agentic AI systems, authorization should
 also leave a typed trace in the program. If a function can write, read
